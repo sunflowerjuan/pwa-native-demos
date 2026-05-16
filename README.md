@@ -67,3 +67,36 @@ Comportamiento:
 
 - Si hay soporte nativo, el demo trabaja con handles persistentes del sistema de archivos.
 - Si no hay soporte, cae elegantemente a `input type="file"` mas descarga local.
+
+## Demo 2: Authentication
+
+Que hace:
+
+- Registra una passkey para un usuario.
+- Autentica al usuario con biometria, passkey sincronizada o llave fisica.
+- Permite limpiar credenciales almacenadas en el backend local.
+
+APIs y herramientas:
+
+- `Web Authentication API (WebAuthn)`
+- `navigator.credentials.create()`
+- `navigator.credentials.get()`
+- `@simplewebauthn/server`
+
+Partes clave del codigo:
+
+- `server.js`
+- Endpoints:
+  - `/api/webauthn/register/options`
+  - `/api/webauthn/register/verify`
+  - `/api/webauthn/authenticate/options`
+  - `/api/webauthn/authenticate/verify`
+- `public/js/app.js`
+- Funcion `renderAuthenticationDemo()`
+- Helpers `decodeCreationOptions()`, `decodeRequestOptions()`, `encodeRegistrationCredential()` y `encodeAuthenticationCredential()`
+
+Comportamiento:
+
+- El frontend solicita al backend las opciones de registro o autenticacion.
+- Luego usa `navigator.credentials` para invocar el mecanismo nativo del dispositivo.
+- Finalmente envia la respuesta al servidor para verificacion criptografica.
