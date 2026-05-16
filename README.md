@@ -280,3 +280,28 @@ Comportamiento:
 
 - Con menos de dos dedos, el demo se reinicia.
 - Con dos dedos, calcula distancia y posicion media para construir la figura visible.
+
+## Demo 10: ViewTransition
+
+Que hace:
+
+- Presenta una pequena galeria de tarjetas.
+- Promueve la tarjeta elegida a un detalle ampliado.
+- Permite reiniciar el estado para repetir la animacion.
+
+APIs y herramientas:
+
+- `document.startViewTransition()`
+- `view-transition-name`
+- Pseudo-elementos `::view-transition-old()` y `::view-transition-new()`
+
+Partes clave del codigo:
+
+- `public/js/app.js`
+- Funcion `renderViewTransitionDemo()`
+- Reglas CSS `.vt-active` y pseudo-elementos de transicion en `public/css/styles.css`
+
+Comportamiento:
+
+- Si el navegador soporta la API, el cambio entre tarjeta y detalle se anima de forma nativa.
+- Si no hay soporte, el contenido cambia igual, pero sin la animacion propia del navegador.
