@@ -213,9 +213,17 @@ function renderFileSystemDemo(root, supported) {
   hiddenInput.accept = ".txt,text/plain";
   hiddenInput.hidden = true;
 
+  const newButton = createButton("Nueva nota");
   const openButton = createButton("Abrir archivo");
   const saveButton = createButton("Guardar archivo");
   const downloadButton = createButton("Descargar copia");
+
+  newButton.addEventListener("click", () => {
+    state.fileHandle = null;
+    hiddenInput.value = "";
+    textarea.value = "";
+    status.textContent = "Editor limpio para una nueva nota local.";
+  });
 
   openButton.addEventListener("click", async () => {
     try {
@@ -270,7 +278,7 @@ function renderFileSystemDemo(root, supported) {
     status.textContent = "Se descargo una copia local del contenido.";
   });
 
-  root.append(status, textarea, hiddenInput, row(openButton, saveButton, downloadButton));
+  root.append(status, textarea, hiddenInput, row(newButton, openButton, saveButton, downloadButton));
 }
 
 function renderAuthenticationDemo(root, supported) {
