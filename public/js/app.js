@@ -283,6 +283,14 @@ function renderFileSystemDemo(root, supported) {
 
 function renderAuthenticationDemo(root, supported) {
   const userInput = createInput("Nombre de usuario");
+  const requirements = document.createElement("div");
+  requirements.className = "panel";
+  requirements.innerHTML = `
+    <strong>Requisitos</strong>
+    <p class="small-text">Origen: ${window.location.origin}</p>
+    <p class="small-text">Contexto seguro: ${window.isSecureContext ? "si" : "no"}</p>
+    <p class="small-text">Passkeys disponibles: ${"PublicKeyCredential" in window ? "si" : "no"}</p>
+  `;
   const status = createParagraph("status-text", supported ? "Registra una passkey local sobre localhost en contexto seguro." : "WebAuthn requiere navegador compatible y contexto seguro.");
   const registerButton = createButton("Registrar passkey", !supported);
   const authButton = createButton("Autenticar", !supported);
@@ -342,7 +350,7 @@ function renderAuthenticationDemo(root, supported) {
     }
   });
 
-  root.append(userInput, row(registerButton, authButton, clearButton), status);
+  root.append(requirements, userInput, row(registerButton, authButton, clearButton), status);
 }
 
 function renderFaceDetectionDemo(root, supported) {
