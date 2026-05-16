@@ -355,6 +355,9 @@ function renderAuthenticationDemo(root, supported) {
 
 function renderFaceDetectionDemo(root, supported) {
   const info = createParagraph("small-text", supported ? "Activa la camara y el detector intentara seguir tu rostro." : "FaceDetector aun es experimental. Si no existe, la interfaz deja una referencia visual del flujo esperado.");
+  const supportPanel = document.createElement("div");
+  supportPanel.className = "panel";
+  supportPanel.innerHTML = `<strong>API usada</strong><p class="small-text">FaceDetector: ${supported ? "disponible" : "no disponible"}</p><p class="small-text">Video en vivo + canvas superpuesto para dibujar cajas y landmarks.</p>`;
   const video = document.createElement("video");
   video.autoplay = true;
   video.playsInline = true;
@@ -389,7 +392,7 @@ function renderFaceDetectionDemo(root, supported) {
     status.textContent = "Deteccion detenida.";
   });
 
-  root.append(info, wrap, landmarksLabel, row(start, stop), status);
+  root.append(info, supportPanel, wrap, landmarksLabel, row(start, stop), status);
 }
 
 function renderBarcodeDemo(root, supported) {
