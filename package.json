@@ -1,16 +1,24 @@
 {
   "name": "pwa-native-demos",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "PWA instalable con demos de APIs nativas del navegador",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node server.js"
   },
-  "keywords": [],
+  "keywords": [
+    "pwa",
+    "webauthn",
+    "barcode",
+    "face-detection"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@simplewebauthn/browser": "^13.2.2",
+    "@simplewebauthn/server": "^13.2.2",
     "express": "^5.2.1"
   }
 }
