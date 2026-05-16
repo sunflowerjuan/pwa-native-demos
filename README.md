@@ -257,3 +257,26 @@ Comportamiento:
 
 - Cada evento alimenta tarjetas de metricas y barras visuales.
 - El valor de pico se mantiene para mostrar la mayor intensidad detectada.
+
+## Demo 9: Multitouch
+
+Que hace:
+
+- Escucha eventos tactiles dentro de una zona cuadrada.
+- Usa los dos primeros contactos para calcular centro y radio.
+- Dibuja un circulo dinamico y muestra puntos de contacto.
+
+APIs y herramientas:
+
+- `TouchEvent`
+- `touchstart`, `touchmove`, `touchend`
+
+Partes clave del codigo:
+
+- `public/js/app.js`
+- Funcion `renderMultitouchDemo()`
+
+Comportamiento:
+
+- Con menos de dos dedos, el demo se reinicia.
+- Con dos dedos, calcula distancia y posicion media para construir la figura visible.
