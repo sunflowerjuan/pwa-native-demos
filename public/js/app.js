@@ -517,6 +517,9 @@ function renderScreenCaptureDemo(root, supported) {
 
 function renderAudioRecordingDemo(root, supported) {
   const info = createParagraph("small-text", supported ? "Se graba desde el microfono y se visualiza la energia del audio en tiempo real." : "MediaRecorder no existe en este navegador.");
+  const supportPanel = document.createElement("div");
+  supportPanel.className = "panel";
+  supportPanel.innerHTML = `<strong>APIs usadas</strong><p class="small-text">MediaRecorder: ${"MediaRecorder" in window ? "si" : "no"}</p><p class="small-text">Web Audio API: ${"AudioContext" in window ? "si" : "no"}</p>`;
   const waveform = document.createElement("canvas");
   waveform.height = 160;
   const player = document.createElement("audio");
@@ -525,6 +528,7 @@ function renderAudioRecordingDemo(root, supported) {
   const start = createButton("Grabar", !supported);
   const stop = createButton("Detener");
   const download = createButton("Descargar audio");
+  const saveToFileSystem = createButton("Guardar en archivo");
 
   start.addEventListener("click", async () => {
     try {
@@ -567,7 +571,32 @@ function renderAudioRecordingDemo(root, supported) {
     downloadBlob("grabacion-pwa.webm", state.audioBlob);
   });
 
-  root.append(info, waveform, row(start, stop, download), player, status);
+  saveToFileSystem.addEventListener("click", async () => {
+    if (!state.audioBlob) {
+      status.textContent = "Primero genera una grabacion.";
+      return;
+    }
+
+    if (!("showSaveFilePicker" in window)) {
+      status.textContent = "Este navegador no permite guardar blobs en el sistema de archivos.";
+      return;
+    }
+
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: "grabacion-pwa.webm",
+        types: [{ description: "Audio WebM", accept: { "audio/webm": [".webm"] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(state.audioBlob);
+      await writable.close();
+      status.textContent = "Grabacion guardada en el sistema de archivos.";
+    } catch (error) {
+      status.textContent = error.message || "No se pudo guardar el audio.";
+    }
+  });
+
+  root.append(info, supportPanel, waveform, row(start, stop, download, saveToFileSystem), player, status);
 }
 
 function renderOrientationDemo(root, supported) {

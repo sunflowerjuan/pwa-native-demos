@@ -180,3 +180,32 @@ Comportamiento:
 - El usuario elige la superficie a compartir.
 - El video previsualiza la captura.
 - Un boton copia el frame actual al `canvas`.
+
+## Demo 6: Audio recording
+
+Que hace:
+
+- Solicita acceso al microfono.
+- Inicia y detiene grabacion.
+- Visualiza la energia del audio en tiempo real.
+- Reproduce la grabacion final.
+- Permite descargarla o guardarla con File System Access API.
+
+APIs y herramientas:
+
+- `navigator.mediaDevices.getUserMedia()`
+- `MediaRecorder`
+- `AudioContext`
+- `AnalyserNode`
+
+Partes clave del codigo:
+
+- `public/js/app.js`
+- Funcion `renderAudioRecordingDemo()`
+- Helper `setupAudioAnalyser()`
+
+Comportamiento:
+
+- El stream del microfono se conecta tanto al grabador como al analizador.
+- Mientras se graba, un `canvas` dibuja barras de frecuencia en vivo.
+- Al detenerse, se construye un `Blob` reutilizable.
