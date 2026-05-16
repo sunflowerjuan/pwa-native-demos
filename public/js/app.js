@@ -689,6 +689,7 @@ function renderMotionDemo(root, supported) {
 
 function renderMultitouchDemo(root, supported) {
   const info = createParagraph("small-text", supported ? "Usa dos dedos a la vez para mover y escalar el circulo." : "TouchEvent no esta disponible.");
+  const gestureLabel = createParagraph("status-text", "Gesto actual: inactivo.");
   const zone = document.createElement("div");
   zone.className = "touch-zone";
   const indicator = document.createElement("div");
@@ -710,6 +711,7 @@ function renderMultitouchDemo(root, supported) {
       pointA.hidden = true;
       pointB.hidden = true;
       status.textContent = "Toca con dos dedos para activar la demo.";
+      gestureLabel.textContent = "Gesto actual: inactivo.";
       return;
     }
 
@@ -736,13 +738,14 @@ function renderMultitouchDemo(root, supported) {
     pointB.style.left = `${x2}px`;
     pointB.style.top = `${y2}px`;
     status.textContent = `Centro: ${Math.round(centerX)}, ${Math.round(centerY)} | Radio: ${Math.round(radius)}`;
+    gestureLabel.textContent = `Gesto actual: dos dedos activos (${event.touches.length} contactos)`;
   };
 
   zone.addEventListener("touchstart", updateTouches, { passive: false });
   zone.addEventListener("touchmove", updateTouches, { passive: false });
   zone.addEventListener("touchend", updateTouches, { passive: false });
 
-  root.append(info, zone, status);
+  root.append(info, zone, gestureLabel, status);
 }
 
 function renderViewTransitionDemo(root, supported) {
