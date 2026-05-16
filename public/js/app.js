@@ -3,6 +3,19 @@ const state = {
   mediaStreams: new Map(),
   animationFrames: new Map(),
   fileHandle: null,
+  directoryHandle: null,
+  currentFileSource: "native",
+  currentDirectorySource: "native",
+  currentDirectoryName: "",
+  currentDirectoryPath: "",
+  nativeDirectoryStack: [],
+  opfsDirectoryStack: [],
+  currentFileName: "",
+  currentFileKind: "text",
+  opfsRootHandle: null,
+  opfsCurrentDirectoryHandle: null,
+  opfsCurrentDirectoryName: "",
+  opfsCurrentDirectoryPath: "/",
   recordedChunks: [],
   audioBlob: null,
   audioRecorder: null,
@@ -16,180 +29,177 @@ const state = {
 const demoDefinitions = [
   {
     id: "filesystem",
-    kicker: "File System",
-    title: "Explorador de notas local",
-    description: "Abrir, editar y guardar archivos de texto con File System Access API o mediante descarga si el navegador no expone handles.",
+    title: "Archivos",
+    menuIcon: iconFolder,
+    description: "",
     supported: () => "showOpenFilePicker" in window && "showSaveFilePicker" in window,
     render: renderFileSystemDemo,
   },
   {
     id: "authentication",
-    kicker: "Authentication",
-    title: "Passkeys y biometria",
-    description: "Registro y autenticacion con WebAuthn usando Face ID, huella o llave de seguridad desde un backend Express local.",
+    title: "Acceso",
+    menuIcon: iconShield,
+    description: "",
     supported: () => "PublicKeyCredential" in window && window.isSecureContext,
     render: renderAuthenticationDemo,
   },
   {
     id: "face-detection",
-    kicker: "Face detection",
-    title: "Seguimiento facial",
-    description: "Uso de Shape Detection API con la camara para marcar rostro y, si existe soporte, rasgos faciales.",
+    title: "Rostro",
+    menuIcon: iconFace,
+    description: "",
     supported: () => "FaceDetector" in window && "mediaDevices" in navigator,
     render: renderFaceDetectionDemo,
   },
   {
     id: "barcode-detection",
-    kicker: "Barcode detection",
-    title: "Lector de codigos",
-    description: "Escaneo de QR y codigos de barras sobre el stream de camara con Barcode Detection API.",
+    title: "Codigos",
+    menuIcon: iconBarcode,
+    description: "",
     supported: () => "BarcodeDetector" in window && "mediaDevices" in navigator,
     render: renderBarcodeDemo,
   },
   {
     id: "screen-capture",
-    kicker: "Screen capture",
-    title: "Captura de pantalla",
-    description: "Selecciona una ventana o pestana con getDisplayMedia y captura fotogramas desde la transmision.",
+    title: "Pantalla",
+    menuIcon: iconScreen,
+    description: "",
     supported: () => "mediaDevices" in navigator && "getDisplayMedia" in navigator.mediaDevices,
     render: renderScreenCaptureDemo,
   },
   {
     id: "audio-recording",
-    kicker: "Audio recording",
-    title: "Grabadora y visualizador",
-    description: "Grabacion de voz con MediaRecorder y analisis del audio usando Web Audio API.",
+    title: "Audio",
+    menuIcon: iconMic,
+    description: "",
     supported: () => "mediaDevices" in navigator && "MediaRecorder" in window,
     render: renderAudioRecordingDemo,
   },
   {
     id: "orientation",
-    kicker: "Orientation",
-    title: "Cubo orientable",
-    description: "La orientacion fisica del dispositivo rota un cubo 3D usando DeviceOrientationEvent.",
+    title: "Orientacion",
+    menuIcon: iconCompass,
+    description: "",
     supported: () => "DeviceOrientationEvent" in window,
     render: renderOrientationDemo,
   },
   {
     id: "motion",
-    kicker: "Motion",
-    title: "Lectura de movimiento",
-    description: "Aceleracion, rotacion y nivel de actividad usando DeviceMotionEvent y barras visuales.",
+    title: "Movimiento",
+    menuIcon: iconWave,
+    description: "",
     supported: () => "DeviceMotionEvent" in window,
     render: renderMotionDemo,
   },
   {
     id: "multitouch",
-    kicker: "Multitouch",
-    title: "Zona tactil de dos dedos",
-    description: "Dos puntos de contacto dibujan una figura viva que reacciona a distancia y posicion.",
+    title: "Multitouch",
+    menuIcon: iconTouch,
+    description: "",
     supported: () => "TouchEvent" in window,
     render: renderMultitouchDemo,
   },
   {
     id: "view-transition",
-    kicker: "ViewTransition",
-    title: "Galeria con transiciones",
-    description: "Cambio entre tarjetas y detalle usando View Transitions API con una experiencia tipo app.",
+    title: "Transicion",
+    menuIcon: iconCards,
+    description: "",
     supported: () => "startViewTransition" in document,
     render: renderViewTransitionDemo,
   },
 ];
 
-const installButton = document.querySelector("#install-button");
-const offlineButton = document.querySelector("#offline-button");
-const networkPill = document.querySelector("#network-pill");
-const securePill = document.querySelector("#secure-pill");
-const swPill = document.querySelector("#sw-pill");
 const demoNav = document.querySelector("#demo-nav");
-const demoGrid = document.querySelector("#demo-grid");
+const hero = document.querySelector(".hero");
+const menuSection = document.querySelector("#menu-section");
+const viewerSection = document.querySelector("#viewer-section");
+const viewerTitle = document.querySelector("#viewer-title");
+const demoView = document.querySelector("#demo-view");
+const backToMenuButton = document.querySelector("#back-to-menu");
 const cardTemplate = document.querySelector("#demo-card-template");
 
 bootstrap();
 
 async function bootstrap() {
-  renderShellStatus();
   renderDemoNavigation();
-  renderDemoCards();
-  bindInstall();
-  bindNetworkEvents();
+  bindMenuNavigation();
+  openDemoFromHash();
   await registerServiceWorker();
-}
-
-function renderShellStatus() {
-  networkPill.textContent = navigator.onLine ? "Online" : "Offline";
-  securePill.textContent = window.isSecureContext ? "Secure Context" : "No seguro";
-  swPill.textContent = "serviceWorker" in navigator ? "Service Worker listo" : "Sin Service Worker";
 }
 
 function renderDemoNavigation() {
   demoDefinitions.forEach((demo) => {
     const button = document.createElement("button");
-    button.className = "chip-button";
-    button.textContent = demo.title;
+    button.className = "menu-button";
+    button.innerHTML = `<span class="menu-icon">${demo.menuIcon()}</span><strong>${demo.title}</strong>`;
     button.addEventListener("click", () => {
-      document.getElementById(demo.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      openDemo(demo.id);
     });
     demoNav.append(button);
   });
 }
 
-function renderDemoCards() {
-  demoDefinitions.forEach((demo) => {
-    const fragment = cardTemplate.content.cloneNode(true);
-    const card = fragment.querySelector("[data-demo-card]");
-    const kicker = fragment.querySelector(".demo-kicker");
-    const title = fragment.querySelector(".demo-title");
-    const description = fragment.querySelector(".demo-description");
-    const supportChip = fragment.querySelector(".support-chip");
-    const body = fragment.querySelector(".demo-body");
-
-    card.id = demo.id;
-    kicker.textContent = demo.kicker;
-    title.textContent = demo.title;
-    description.textContent = demo.description;
-    const supported = demo.supported();
-    supportChip.textContent = supported ? "Soportado" : "Parcial / no soportado";
-    supportChip.style.background = supported ? "rgba(174, 197, 180, 0.5)" : "rgba(231, 199, 174, 0.5)";
-
-    demo.render(body, supported);
-    demoGrid.append(fragment);
-  });
+function bindMenuNavigation() {
+  backToMenuButton.addEventListener("click", goToMenu);
+  window.addEventListener("hashchange", openDemoFromHash);
 }
 
-function bindInstall() {
-  window.addEventListener("beforeinstallprompt", (event) => {
-    event.preventDefault();
-    state.deferredPrompt = event;
-    installButton.disabled = false;
-  });
+function openDemoFromHash() {
+  const requestedId = window.location.hash.replace(/^#/, "");
+  if (!requestedId) {
+    goToMenu({ keepHash: true });
+    return;
+  }
 
-  window.addEventListener("appinstalled", () => {
-    installButton.disabled = true;
-    installButton.textContent = "App instalada";
-  });
+  const demo = demoDefinitions.find((item) => item.id === requestedId);
+  if (!demo) {
+    goToMenu();
+    return;
+  }
 
-  installButton.addEventListener("click", async () => {
-    if (!state.deferredPrompt) {
-      installButton.textContent = "Instalacion guiada por navegador";
-      return;
-    }
-
-    state.deferredPrompt.prompt();
-    await state.deferredPrompt.userChoice;
-    state.deferredPrompt = null;
-    installButton.disabled = true;
-  });
-
-  offlineButton.addEventListener("click", async () => {
-    const health = await fetchJson("/api/health");
-    alert(`Red: ${navigator.onLine ? "online" : "offline"}\nSW: ${"serviceWorker" in navigator}\nRP: ${health.rpID}`);
-  });
+  renderActiveDemo(demo);
 }
 
-function bindNetworkEvents() {
-  window.addEventListener("online", renderShellStatus);
-  window.addEventListener("offline", renderShellStatus);
+function openDemo(demoId) {
+  window.location.hash = demoId;
+}
+
+function goToMenu(options = {}) {
+  hero.hidden = false;
+  menuSection.hidden = false;
+  viewerSection.hidden = true;
+  demoView.replaceChildren();
+  viewerTitle.textContent = "Laboratorio PWA";
+
+  if (!options.keepHash && window.location.hash) {
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+}
+
+function renderActiveDemo(demo) {
+  const fragment = cardTemplate.content.cloneNode(true);
+  const card = fragment.querySelector("[data-demo-card]");
+  const kicker = fragment.querySelector(".demo-kicker");
+  const title = fragment.querySelector(".demo-title");
+  const description = fragment.querySelector(".demo-description");
+  const supportChip = fragment.querySelector(".support-chip");
+  const body = fragment.querySelector(".demo-body");
+  const supported = demo.supported();
+
+  card.id = demo.id;
+  kicker.remove();
+  title.textContent = demo.title;
+  description.remove();
+  supportChip.textContent = supported ? "Soportado" : "Parcial / no soportado";
+  supportChip.style.background = supported ? "rgba(174, 197, 180, 0.5)" : "rgba(231, 199, 174, 0.5)";
+
+  demo.render(body, supported);
+  demoView.replaceChildren(fragment);
+  viewerTitle.textContent = demo.title;
+  hero.hidden = true;
+  menuSection.hidden = true;
+  viewerSection.hidden = false;
+  viewerSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function registerServiceWorker() {
@@ -199,102 +209,372 @@ async function registerServiceWorker() {
 
   try {
     await navigator.serviceWorker.register("/sw.js");
-    swPill.textContent = "Service Worker activo";
-  } catch (_error) {
-    swPill.textContent = "SW fallo";
-  }
+  } catch (_error) {}
 }
 
 function renderFileSystemDemo(root, supported) {
-  const status = createParagraph("status-text", supported ? "Puedes abrir un archivo de texto local y guardar cambios con handle persistente." : "Tu navegador no expone File System Access API. Se habilita una ruta de carga y descarga manual.");
-  const textarea = createTextarea("Escribe o edita el contenido aqui...");
-  const hiddenInput = document.createElement("input");
-  hiddenInput.type = "file";
-  hiddenInput.accept = ".txt,text/plain";
-  hiddenInput.hidden = true;
+  const nativeSupported = "showDirectoryPicker" in window && supported;
+  const opfsSupported = "storage" in navigator && "getDirectory" in navigator.storage;
+  const tabs = document.createElement("div");
+  tabs.className = "button-row";
+  const nativeTab = createTabButton("Dispositivo", true);
+  const opfsTab = createTabButton("Privado");
+  opfsTab.disabled = !opfsSupported;
+  tabs.append(nativeTab, opfsTab);
 
-  const newButton = createButton("Nueva nota");
-  const openButton = createButton("Abrir archivo");
-  const saveButton = createButton("Guardar archivo");
-  const downloadButton = createButton("Descargar copia");
+  const status = createParagraph("status-text", nativeSupported ? "Pulsa Open directory para explorar una carpeta del dispositivo." : "Tu navegador no expone exploracion de directorios nativa.");
+  const layout = document.createElement("div");
+  layout.className = "fs-layout";
+  const sidebar = document.createElement("div");
+  sidebar.className = "fs-sidebar panel";
+  const content = document.createElement("div");
+  content.className = "fs-content";
 
-  newButton.addEventListener("click", () => {
-    state.fileHandle = null;
-    hiddenInput.value = "";
-    textarea.value = "";
-    status.textContent = "Editor limpio para una nueva nota local.";
-  });
+  const currentSource = createParagraph("small-text", "Espacio activo: dispositivo");
+  const currentDirectory = createParagraph("small-text", "Ubicacion: aun no seleccionada");
+  const breadcrumbBar = document.createElement("div");
+  breadcrumbBar.className = "fs-breadcrumbs";
+  const navControls = document.createElement("div");
+  navControls.className = "button-row fs-nav-controls";
+  const rootButton = createButton("Raiz");
+  const upButton = createButton("Subir");
+  rootButton.disabled = true;
+  upButton.disabled = true;
+  navControls.append(rootButton, upButton);
+  const tree = document.createElement("div");
+  tree.className = "fs-tree";
 
-  openButton.addEventListener("click", async () => {
-    try {
-      if (supported) {
-        const [handle] = await window.showOpenFilePicker({
-          types: [{ description: "Texto", accept: { "text/plain": [".txt"] } }],
-        });
-        state.fileHandle = handle;
-        const file = await handle.getFile();
-        textarea.value = await file.text();
-        status.textContent = `Archivo cargado: ${file.name}`;
-      } else {
-        hiddenInput.click();
-      }
-    } catch (error) {
-      status.textContent = error.message || "No se abrio el archivo.";
+  const toolbar = row(
+    createButton("Open directory", !nativeSupported),
+    createButton("Create file"),
+    createButton("Create directory"),
+    createButton("Save"),
+    createButton("Save as..."),
+  );
+  const [openDirectoryButton, createFileButton, createDirectoryButton, saveButton, saveAsButton] = toolbar.children;
+
+  const editorLabel = createParagraph("small-text", "Archivo abierto: ninguno");
+  const mobileExplorerLabel = createParagraph("small-text", "Explorador");
+  const mobileEditorLabel = createParagraph("small-text", "Editor");
+  const textarea = createTextarea("Selecciona un archivo de texto para editarlo...");
+  const imagePreview = document.createElement("img");
+  imagePreview.className = "fs-image-preview";
+  imagePreview.hidden = true;
+  const readonlyHint = createParagraph("small-text", "");
+
+  sidebar.append(currentSource, currentDirectory, breadcrumbBar, navControls, mobileExplorerLabel, tree);
+  content.append(toolbar, mobileEditorLabel, editorLabel, textarea, imagePreview, readonlyHint);
+  layout.append(sidebar, content);
+
+  const getActiveStack = () => (state.currentDirectorySource === "native" ? state.nativeDirectoryStack : state.opfsDirectoryStack);
+
+  const getActivePath = () => {
+    const stack = getActiveStack();
+    if (!stack.length) {
+      return state.currentDirectorySource === "opfs" ? "/" : "";
     }
-  });
+    return stack.map((item) => item.name).join(" / ");
+  };
 
-  hiddenInput.addEventListener("change", async () => {
-    const file = hiddenInput.files?.[0];
-    if (!file) {
+  const renderBreadcrumbs = () => {
+    const stack = getActiveStack();
+    breadcrumbBar.replaceChildren();
+
+    if (!stack.length) {
+      const hint = createParagraph("small-text", "Selecciona una carpeta para comenzar.");
+      breadcrumbBar.append(hint);
+      upButton.disabled = true;
+      rootButton.disabled = true;
       return;
     }
-    textarea.value = await file.text();
-    status.textContent = `Archivo cargado mediante input: ${file.name}`;
+
+    stack.forEach((segment, index) => {
+      const crumb = document.createElement("button");
+      crumb.className = `chip-button fs-crumb${index === stack.length - 1 ? " fs-crumb-active" : ""}`;
+      crumb.textContent = segment.name;
+      crumb.addEventListener("click", async () => {
+        if (index === stack.length - 1) {
+          return;
+        }
+        if (state.currentDirectorySource === "native") {
+          state.nativeDirectoryStack = state.nativeDirectoryStack.slice(0, index + 1);
+          state.directoryHandle = state.nativeDirectoryStack.at(-1)?.handle || null;
+        } else {
+          state.opfsDirectoryStack = state.opfsDirectoryStack.slice(0, index + 1);
+          state.opfsCurrentDirectoryHandle = state.opfsDirectoryStack.at(-1)?.handle || null;
+        }
+        await refreshActiveTree();
+      });
+      breadcrumbBar.append(crumb);
+    });
+
+    upButton.disabled = stack.length <= 1;
+    rootButton.disabled = stack.length <= 1;
+  };
+
+  const renderTreeForEntries = (entries) => {
+    tree.replaceChildren();
+    if (!entries.length) {
+      const empty = createParagraph("small-text", "No hay archivos o carpetas en esta ubicacion.");
+      tree.append(empty);
+      return;
+    }
+
+    entries.forEach((entry) => {
+      const button = document.createElement("button");
+      button.className = `fs-entry fs-entry-${entry.kind}`;
+      button.innerHTML = `<strong>${entry.kind === "directory" ? "Carpeta" : "Archivo"}</strong><span>${entry.name}</span>`;
+      button.addEventListener("click", async () => {
+        if (entry.kind === "directory") {
+          if (entry.source === "native") {
+            state.directoryHandle = entry.handle;
+            state.nativeDirectoryStack.push({ name: entry.name, handle: entry.handle });
+          } else {
+            state.opfsCurrentDirectoryHandle = entry.handle;
+            state.opfsDirectoryStack.push({ name: entry.name, handle: entry.handle });
+          }
+          editorLabel.textContent = `Carpeta abierta: ${entry.name}`;
+          await refreshActiveTree();
+          return;
+        }
+
+        try {
+          await openHandleInEditor(entry.handle, entry.source, textarea, imagePreview, editorLabel, readonlyHint, status);
+        } catch (error) {
+          status.textContent = error.message || "No se pudo abrir el archivo.";
+        }
+      });
+      tree.append(button);
+    });
+  };
+
+  const refreshActiveTree = async () => {
+    if (state.currentDirectorySource === "native") {
+      if (!state.directoryHandle) {
+        renderTreeForEntries([]);
+        renderBreadcrumbs();
+        return;
+      }
+      renderTreeForEntries(await listDirectoryEntries(state.directoryHandle, "native"));
+      currentDirectory.textContent = `Ubicacion: ${getActivePath() || state.currentDirectoryName || "seleccionada"}`;
+      renderBreadcrumbs();
+      return;
+    }
+
+    const opfsDirectory = await ensureOpfsRoot();
+    state.opfsCurrentDirectoryHandle ||= opfsDirectory;
+    renderTreeForEntries(await listDirectoryEntries(state.opfsCurrentDirectoryHandle, "opfs"));
+    currentDirectory.textContent = `Ubicacion: ${getActivePath() || "/"}`;
+    renderBreadcrumbs();
+  };
+
+  const switchSource = async (source) => {
+    if (source === "opfs" && !opfsSupported) {
+      status.textContent = "Este espacio no esta disponible aqui.";
+      return;
+    }
+    state.currentFileSource = source;
+    state.currentDirectorySource = source;
+    setActiveTab(nativeTab, source === "native");
+    setActiveTab(opfsTab, source === "opfs");
+    currentSource.textContent = `Espacio activo: ${source === "native" ? "dispositivo" : "privado"}`;
+    openDirectoryButton.disabled = source !== "native" || !nativeSupported;
+    status.textContent = source === "native"
+      ? (nativeSupported ? "Abre una carpeta del dispositivo para empezar." : "Este modo no esta disponible aqui.")
+      : (opfsSupported ? "Estas viendo tu espacio privado." : "Este modo no esta disponible aqui.");
+    await refreshActiveTree();
+  };
+
+  nativeTab.addEventListener("click", () => switchSource("native"));
+  opfsTab.addEventListener("click", () => switchSource("opfs"));
+
+  openDirectoryButton.addEventListener("click", async () => {
+    try {
+      const handle = await window.showDirectoryPicker();
+      state.directoryHandle = handle;
+      state.currentDirectoryName = handle.name;
+      state.currentDirectoryPath = handle.name;
+      state.nativeDirectoryStack = [{ name: handle.name, handle }];
+      state.currentDirectorySource = "native";
+      state.currentFileSource = "native";
+      currentDirectory.textContent = `Ubicacion: ${handle.name}`;
+      renderTreeForEntries(await listDirectoryEntries(handle, "native"));
+      renderBreadcrumbs();
+      status.textContent = `Directorio abierto: ${handle.name}`;
+    } catch (error) {
+      status.textContent = error.message || "No se pudo abrir el directorio.";
+    }
+  });
+
+  rootButton.addEventListener("click", async () => {
+    const stack = getActiveStack();
+    if (stack.length <= 1) {
+      return;
+    }
+    if (state.currentDirectorySource === "native") {
+      state.nativeDirectoryStack = [state.nativeDirectoryStack[0]];
+      state.directoryHandle = state.nativeDirectoryStack[0].handle;
+    } else {
+      state.opfsDirectoryStack = [state.opfsDirectoryStack[0]];
+      state.opfsCurrentDirectoryHandle = state.opfsDirectoryStack[0].handle;
+    }
+    await refreshActiveTree();
+  });
+
+  upButton.addEventListener("click", async () => {
+    const stack = getActiveStack();
+    if (stack.length <= 1) {
+      return;
+    }
+    if (state.currentDirectorySource === "native") {
+      state.nativeDirectoryStack.pop();
+      state.directoryHandle = state.nativeDirectoryStack.at(-1)?.handle || null;
+    } else {
+      state.opfsDirectoryStack.pop();
+      state.opfsCurrentDirectoryHandle = state.opfsDirectoryStack.at(-1)?.handle || null;
+    }
+    await refreshActiveTree();
+  });
+
+  createFileButton.addEventListener("click", async () => {
+    const fileName = window.prompt("Nombre del archivo", "nuevo-archivo.txt");
+    if (!fileName) {
+      return;
+    }
+
+    try {
+      const directory = await getActiveDirectoryHandle();
+      if (!directory) {
+        status.textContent = "Abre primero un directorio para crear archivos.";
+        return;
+      }
+      const handle = await directory.getFileHandle(fileName, { create: true });
+      const writable = await handle.createWritable();
+      await writable.write("");
+      await writable.close();
+      status.textContent = `Archivo creado: ${fileName}`;
+      await refreshActiveTree();
+    } catch (error) {
+      status.textContent = error.message || "No se pudo crear el archivo.";
+    }
+  });
+
+  createDirectoryButton.addEventListener("click", async () => {
+    const directoryName = window.prompt("Nombre de la carpeta", "nueva-carpeta");
+    if (!directoryName) {
+      return;
+    }
+
+    try {
+      const directory = await getActiveDirectoryHandle();
+      if (!directory) {
+        status.textContent = "Abre primero un directorio.";
+        return;
+      }
+      await directory.getDirectoryHandle(directoryName, { create: true });
+      status.textContent = `Carpeta creada: ${directoryName}`;
+      await refreshActiveTree();
+    } catch (error) {
+      status.textContent = error.message || "No se pudo crear la carpeta.";
+    }
   });
 
   saveButton.addEventListener("click", async () => {
     try {
+      if (state.currentFileKind !== "text") {
+        status.textContent = "Las imagenes son de solo lectura en esta demo.";
+        return;
+      }
+
+      if (state.fileHandle) {
+        const writable = await state.fileHandle.createWritable();
+        await writable.write(textarea.value);
+        await writable.close();
+        status.textContent = `Archivo guardado: ${state.currentFileName || "sin nombre"}`;
+        return;
+      }
+
+      if (state.currentFileSource === "opfs") {
+        const fileName = state.currentFileName || "archivo-opfs.txt";
+        const directory = await getActiveDirectoryHandle();
+        const handle = await directory.getFileHandle(fileName, { create: true });
+        const writable = await handle.createWritable();
+        await writable.write(textarea.value);
+        await writable.close();
+        state.fileHandle = handle;
+        status.textContent = `Archivo guardado: ${fileName}`;
+        await refreshActiveTree();
+        return;
+      }
+
+      const handle = await window.showSaveFilePicker({
+        suggestedName: state.currentFileName || "nota-pwa.txt",
+        types: [{ description: "Texto", accept: { "text/plain": [".txt"] } }],
+      });
+      state.fileHandle = handle;
+      const writable = await handle.createWritable();
+      await writable.write(textarea.value);
+      await writable.close();
+      status.textContent = "Archivo guardado con Save.";
+    } catch (error) {
+      status.textContent = error.message || "No se pudo guardar.";
+    }
+  });
+
+  saveAsButton.addEventListener("click", async () => {
+    try {
+      if (state.currentFileKind !== "text") {
+        status.textContent = "Las imagenes se muestran como solo lectura.";
+        return;
+      }
+
+      if (state.currentFileSource === "opfs") {
+        const fileName = window.prompt("Guardar como", state.currentFileName || "copia-opfs.txt");
+        if (!fileName) {
+          return;
+        }
+        const directory = await getActiveDirectoryHandle();
+        const handle = await directory.getFileHandle(fileName, { create: true });
+        const writable = await handle.createWritable();
+        await writable.write(textarea.value);
+        await writable.close();
+        state.fileHandle = handle;
+        state.currentFileName = fileName;
+        editorLabel.textContent = `Archivo abierto: ${fileName}`;
+        status.textContent = `Archivo guardado como: ${fileName}`;
+        await refreshActiveTree();
+        return;
+      }
+
       if (supported) {
-        const handle = state.fileHandle || (await window.showSaveFilePicker({
-          suggestedName: "nota-pwa.txt",
+        const handle = await window.showSaveFilePicker({
+          suggestedName: state.currentFileName || "nota-pwa.txt",
           types: [{ description: "Texto", accept: { "text/plain": [".txt"] } }],
-        }));
+        });
         state.fileHandle = handle;
         const writable = await handle.createWritable();
         await writable.write(textarea.value);
         await writable.close();
-        status.textContent = "Cambios guardados en el sistema de archivos.";
+        status.textContent = `Archivo guardado como: ${handle.name}`;
       } else {
-        downloadText("nota-pwa.txt", textarea.value);
-        status.textContent = "Se descargo una copia local del texto.";
+        downloadText(state.currentFileName || "nota-pwa.txt", textarea.value);
+        status.textContent = "Tu navegador descargo una copia local del archivo.";
       }
     } catch (error) {
-      status.textContent = error.message || "No se pudo guardar el archivo.";
+      status.textContent = error.message || "No se pudo ejecutar Save as.";
     }
   });
 
-  downloadButton.addEventListener("click", () => {
-    downloadText("nota-pwa.txt", textarea.value);
-    status.textContent = "Se descargo una copia local del contenido.";
-  });
-
-  root.append(status, textarea, hiddenInput, row(newButton, openButton, saveButton, downloadButton));
+  root.append(tabs, status, layout);
+  switchSource("native");
 }
 
 function renderAuthenticationDemo(root, supported) {
   const userInput = createInput("Nombre de usuario");
-  const requirements = document.createElement("div");
-  requirements.className = "panel";
-  requirements.innerHTML = `
-    <strong>Requisitos</strong>
-    <p class="small-text">Origen: ${window.location.origin}</p>
-    <p class="small-text">Contexto seguro: ${window.isSecureContext ? "si" : "no"}</p>
-    <p class="small-text">Passkeys disponibles: ${"PublicKeyCredential" in window ? "si" : "no"}</p>
-  `;
-  const status = createParagraph("status-text", supported ? "Registra una passkey local sobre localhost en contexto seguro." : "WebAuthn requiere navegador compatible y contexto seguro.");
-  const registerButton = createButton("Registrar passkey", !supported);
-  const authButton = createButton("Autenticar", !supported);
-  const clearButton = createButton("Limpiar usuario", !supported);
+  const status = createParagraph("status-text", supported ? "Registra y usa tu acceso." : "Esta experiencia no esta disponible en este dispositivo.");
+  const registerButton = createButton("Registrar", !supported);
+  const authButton = createButton("Entrar", !supported);
+  const clearButton = createButton("Borrar", !supported);
 
   registerButton.addEventListener("click", async () => {
     const userName = userInput.value.trim();
@@ -350,14 +630,10 @@ function renderAuthenticationDemo(root, supported) {
     }
   });
 
-  root.append(requirements, userInput, row(registerButton, authButton, clearButton), status);
+  root.append(userInput, row(registerButton, authButton, clearButton), status);
 }
 
 function renderFaceDetectionDemo(root, supported) {
-  const info = createParagraph("small-text", supported ? "Activa la camara y el detector intentara seguir tu rostro." : "FaceDetector aun es experimental. Si no existe, la interfaz deja una referencia visual del flujo esperado.");
-  const supportPanel = document.createElement("div");
-  supportPanel.className = "panel";
-  supportPanel.innerHTML = `<strong>API usada</strong><p class="small-text">FaceDetector: ${supported ? "disponible" : "no disponible"}</p><p class="small-text">Video en vivo + canvas superpuesto para dibujar cajas y landmarks.</p>`;
   const video = document.createElement("video");
   video.autoplay = true;
   video.playsInline = true;
@@ -367,16 +643,16 @@ function renderFaceDetectionDemo(root, supported) {
   const wrap = document.createElement("div");
   wrap.className = "detector-overlay";
   wrap.append(video, canvas);
-  const status = createParagraph("status-text", "Camara detenida.");
-  const landmarksLabel = createCheckbox("Mostrar rasgos cuando el navegador los entregue");
-  const start = createButton("Iniciar deteccion", !("mediaDevices" in navigator));
+  const status = createParagraph("status-text", supported ? "Camara lista." : "Esta experiencia no esta disponible en este dispositivo.");
+  const landmarksLabel = createCheckbox("Mostrar rasgos");
+  const start = createButton("Iniciar", !("mediaDevices" in navigator));
   const stop = createButton("Detener");
 
   start.addEventListener("click", async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
       attachStream("face", video, stream);
-      status.textContent = supported ? "Detectando rostro..." : "Camara activa, pero FaceDetector no esta soportado aqui.";
+      status.textContent = supported ? "Detectando rostro..." : "Esta experiencia no esta disponible en este dispositivo.";
       if (supported) {
         runFaceLoop(video, canvas, status, landmarksLabel.querySelector("input"));
       }
@@ -392,14 +668,10 @@ function renderFaceDetectionDemo(root, supported) {
     status.textContent = "Deteccion detenida.";
   });
 
-  root.append(info, supportPanel, wrap, landmarksLabel, row(start, stop), status);
+  root.append(wrap, landmarksLabel, row(start, stop), status);
 }
 
 function renderBarcodeDemo(root, supported) {
-  const info = createParagraph("small-text", supported ? "Apunta la camara a un QR o codigo de barras." : "Se muestra la interfaz, pero Barcode Detection API no esta disponible en este navegador.");
-  const supportPanel = document.createElement("div");
-  supportPanel.className = "panel";
-  supportPanel.innerHTML = `<strong>API usada</strong><p class="small-text">BarcodeDetector: ${supported ? "disponible" : "no disponible"}</p>`;
   const video = document.createElement("video");
   video.autoplay = true;
   video.playsInline = true;
@@ -409,7 +681,7 @@ function renderBarcodeDemo(root, supported) {
   const wrap = document.createElement("div");
   wrap.className = "detector-overlay";
   wrap.append(video, canvas);
-  const output = createParagraph("status-text", "Sin codigos detectados.");
+  const output = createParagraph("status-text", supported ? "Listo para escanear." : "Esta experiencia no esta disponible en este dispositivo.");
   const openLinkButton = createButton("Abrir resultado");
   openLinkButton.disabled = true;
   const start = createButton("Escanear", !("mediaDevices" in navigator));
@@ -420,7 +692,7 @@ function renderBarcodeDemo(root, supported) {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
       attachStream("barcode", video, stream);
-      output.textContent = supported ? "Buscando codigos..." : "Camara activa, pero el detector no esta soportado.";
+      output.textContent = supported ? "Buscando codigos..." : "Esta experiencia no esta disponible en este dispositivo.";
       if (supported) {
         runBarcodeLoop(video, canvas, output, {
           onDetect(rawValue) {
@@ -452,21 +724,17 @@ function renderBarcodeDemo(root, supported) {
     }
   });
 
-  root.append(info, supportPanel, wrap, row(start, stop, openLinkButton), output);
+  root.append(wrap, row(start, stop, openLinkButton), output);
 }
 
 function renderScreenCaptureDemo(root, supported) {
-  const info = createParagraph("small-text", supported ? "Comparte una pantalla, ventana o pestana y luego toma una instantanea desde el stream." : "getDisplayMedia no esta disponible aqui.");
-  const supportPanel = document.createElement("div");
-  supportPanel.className = "panel";
-  supportPanel.innerHTML = `<strong>API usada</strong><p class="small-text">getDisplayMedia: ${supported ? "disponible" : "no disponible"}</p>`;
   const video = document.createElement("video");
   video.autoplay = true;
   video.playsInline = true;
   const snapshot = document.createElement("canvas");
-  const status = createParagraph("status-text", "Sin captura iniciada.");
-  const start = createButton("Iniciar captura", !supported);
-  const shot = createButton("Tomar imagen");
+  const status = createParagraph("status-text", supported ? "Selecciona una pantalla." : "Esta experiencia no esta disponible en este dispositivo.");
+  const start = createButton("Capturar", !supported);
+  const shot = createButton("Foto");
   const download = createButton("Descargar imagen");
   const stop = createButton("Detener");
 
@@ -512,23 +780,19 @@ function renderScreenCaptureDemo(root, supported) {
     status.textContent = "Captura detenida.";
   });
 
-  root.append(info, supportPanel, video, row(start, shot, download, stop), snapshot, status);
+  root.append(video, row(start, shot, download, stop), snapshot, status);
 }
 
 function renderAudioRecordingDemo(root, supported) {
-  const info = createParagraph("small-text", supported ? "Se graba desde el microfono y se visualiza la energia del audio en tiempo real." : "MediaRecorder no existe en este navegador.");
-  const supportPanel = document.createElement("div");
-  supportPanel.className = "panel";
-  supportPanel.innerHTML = `<strong>APIs usadas</strong><p class="small-text">MediaRecorder: ${"MediaRecorder" in window ? "si" : "no"}</p><p class="small-text">Web Audio API: ${"AudioContext" in window ? "si" : "no"}</p>`;
   const waveform = document.createElement("canvas");
   waveform.height = 160;
   const player = document.createElement("audio");
   player.controls = true;
-  const status = createParagraph("status-text", "Esperando grabacion.");
+  const status = createParagraph("status-text", supported ? "Listo para grabar." : "Esta experiencia no esta disponible en este dispositivo.");
   const start = createButton("Grabar", !supported);
   const stop = createButton("Detener");
   const download = createButton("Descargar audio");
-  const saveToFileSystem = createButton("Guardar en archivo");
+  const saveToFileSystem = createButton("Guardar");
 
   start.addEventListener("click", async () => {
     try {
@@ -596,14 +860,13 @@ function renderAudioRecordingDemo(root, supported) {
     }
   });
 
-  root.append(info, supportPanel, waveform, row(start, stop, download, saveToFileSystem), player, status);
+  root.append(waveform, row(start, stop, download, saveToFileSystem), player, status);
 }
 
 function renderOrientationDemo(root, supported) {
-  const permissionButton = createButton("Activar sensores", !supported);
-  const resetButton = createButton("Reiniciar cubo");
-  const info = createParagraph("small-text", supported ? "En iOS puede aparecer un permiso explicito para acceder a sensores de movimiento." : "DeviceOrientationEvent no esta soportado.");
-  const status = createParagraph("status-text", "Sin datos todavia.");
+  const permissionButton = createButton("Activar", !supported);
+  const resetButton = createButton("Reiniciar");
+  const status = createParagraph("status-text", supported ? "Listo para iniciar." : "Esta experiencia no esta disponible en este dispositivo.");
   const scene = document.createElement("div");
   scene.className = "cube-scene";
   const cube = document.createElement("div");
@@ -636,12 +899,11 @@ function renderOrientationDemo(root, supported) {
     status.textContent = "Cubo reiniciado a la posicion base.";
   });
 
-  root.append(info, scene, row(permissionButton, resetButton), status);
+  root.append(scene, row(permissionButton, resetButton), status);
 }
 
 function renderMotionDemo(root, supported) {
-  const info = createParagraph("small-text", supported ? "Monitorea aceleracion y energia total del movimiento del dispositivo." : "DeviceMotionEvent no esta soportado.");
-  const permissionButton = createButton("Activar lectura", !supported);
+  const permissionButton = createButton("Activar", !supported);
   const metrics = document.createElement("div");
   metrics.className = "metric-grid";
   const accelX = createMetric("Accel X", "0");
@@ -655,7 +917,7 @@ function renderMotionDemo(root, supported) {
   const activityBar = createBar();
   const rotationBar = createBar();
   bars.append(activityBar.wrap, rotationBar.wrap);
-  const status = createParagraph("status-text", "Sin movimiento detectado.");
+  const status = createParagraph("status-text", supported ? "Listo para iniciar." : "Esta experiencia no esta disponible en este dispositivo.");
   let peakActivity = 0;
 
   permissionButton.addEventListener("click", async () => {
@@ -684,11 +946,10 @@ function renderMotionDemo(root, supported) {
     status.textContent = "Leyendo movimiento...";
   }, { once: true });
 
-  root.append(info, metrics, bars, permissionButton, status);
+  root.append(metrics, bars, permissionButton, status);
 }
 
 function renderMultitouchDemo(root, supported) {
-  const info = createParagraph("small-text", supported ? "Usa dos dedos a la vez para mover y escalar el circulo." : "TouchEvent no esta disponible.");
   const gestureLabel = createParagraph("status-text", "Gesto actual: inactivo.");
   const zone = document.createElement("div");
   zone.className = "touch-zone";
@@ -745,17 +1006,16 @@ function renderMultitouchDemo(root, supported) {
   zone.addEventListener("touchmove", updateTouches, { passive: false });
   zone.addEventListener("touchend", updateTouches, { passive: false });
 
-  root.append(info, zone, gestureLabel, status);
+  root.append(zone, gestureLabel, status);
 }
 
 function renderViewTransitionDemo(root, supported) {
-  const info = createParagraph("small-text", supported ? "Pulsa una tarjeta para pasar al detalle con `document.startViewTransition()`." : "Tu navegador no soporta View Transitions; se hara el cambio sin animacion nativa.");
   const gallery = document.createElement("div");
   gallery.className = "viewtransition-gallery";
   const detail = document.createElement("div");
   detail.className = "vt-detail panel";
   detail.innerHTML = "<strong>Selecciona una tarjeta</strong><p class='small-text'>El detalle aparecera aqui.</p>";
-  const resetButton = createButton("Reiniciar vista");
+  const resetButton = createButton("Reiniciar");
 
   const cards = [
     { title: "Flujo PWA", text: "Transicion entre una portada y un detalle informativo." },
@@ -772,7 +1032,7 @@ function renderViewTransitionDemo(root, supported) {
         gallery.querySelectorAll(".vt-card").forEach((element) => element.classList.remove("vt-active"));
         card.classList.add("vt-active");
         detail.classList.add("vt-active");
-        detail.innerHTML = `<strong>${item.title}</strong><p class="small-text">${item.text} Esta demo usa una API que acerca la navegacion web a una experiencia de app.</p><span class="mini-pill">Tarjeta ${index + 1}</span>`;
+        detail.innerHTML = `<strong>${item.title}</strong><p class="small-text">${item.text}</p><span class="mini-pill">Tarjeta ${index + 1}</span>`;
       };
 
       if (supported) {
@@ -798,7 +1058,7 @@ function renderViewTransitionDemo(root, supported) {
     }
   });
 
-  root.append(info, gallery, detail, resetButton);
+  root.append(gallery, detail, resetButton);
 }
 
 function row(...elements) {
@@ -814,6 +1074,61 @@ function createButton(label, disabled = false) {
   button.textContent = label;
   button.disabled = disabled;
   return button;
+}
+
+function iconFolder() {
+  return svgIcon('<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/>');
+}
+
+function iconShield() {
+  return svgIcon('<path d="M12 3l7 3v5c0 4.5-2.8 7.6-7 10-4.2-2.4-7-5.5-7-10V6z"/><path d="M9.5 12.5 11 14l3.5-4"/>');
+}
+
+function iconFace() {
+  return svgIcon('<path d="M8 9h.01M16 9h.01"/><path d="M8 14c1.1 1 2.4 1.5 4 1.5s2.9-.5 4-1.5"/><rect x="4" y="4" width="16" height="16" rx="5"/>');
+}
+
+function iconBarcode() {
+  return svgIcon('<path d="M5 6v12M8 6v12M12 6v12M15 6v12M19 6v12"/>');
+}
+
+function iconScreen() {
+  return svgIcon('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8M12 17v3"/>');
+}
+
+function iconMic() {
+  return svgIcon('<rect x="9" y="4" width="6" height="11" rx="3"/><path d="M6 10v1a6 6 0 0 0 12 0v-1M12 17v3"/>');
+}
+
+function iconCompass() {
+  return svgIcon('<circle cx="12" cy="12" r="8"/><path d="m10 14 1-4 4-1-1 4-4 1z"/>');
+}
+
+function iconWave() {
+  return svgIcon('<path d="M3 13c2.5 0 2.5-4 5-4s2.5 6 5 6 2.5-4 5-4 2.5 2 3 2"/>');
+}
+
+function iconTouch() {
+  return svgIcon('<path d="M8.5 11V7.8a1.8 1.8 0 0 1 3.6 0V11"/><path d="M12.1 11V6.7a1.8 1.8 0 1 1 3.6 0V12"/><path d="M8.3 11H7a2 2 0 0 0-1.8 2.9l1.3 2.7A3 3 0 0 0 9.2 18H13a4 4 0 0 0 4-4v-1.7a1.8 1.8 0 1 0-3.6 0"/><path d="M5 20h12"/>');
+}
+
+function iconCards() {
+  return svgIcon('<rect x="4" y="5" width="7" height="12" rx="2"/><rect x="13" y="7" width="7" height="12" rx="2"/>');
+}
+
+function svgIcon(content) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${content}</svg>`;
+}
+
+function createTabButton(label, active = false) {
+  const button = document.createElement("button");
+  button.className = `chip-button fs-tab${active ? " fs-tab-active" : ""}`;
+  button.textContent = label;
+  return button;
+}
+
+function setActiveTab(button, active) {
+  button.classList.toggle("fs-tab-active", active);
 }
 
 function createInput(placeholder) {
@@ -1008,6 +1323,68 @@ async function requestMotionPermission(typeName) {
   return true;
 }
 
+async function ensureOpfsRoot() {
+  if (!("storage" in navigator) || !("getDirectory" in navigator.storage)) {
+    throw new Error("Este espacio no esta disponible.");
+  }
+  if (!state.opfsRootHandle) {
+    state.opfsRootHandle = await navigator.storage.getDirectory();
+    state.opfsCurrentDirectoryHandle = state.opfsRootHandle;
+    state.opfsCurrentDirectoryName = "Privado";
+    state.opfsCurrentDirectoryPath = "/";
+    state.opfsDirectoryStack = [{ name: "Privado", handle: state.opfsRootHandle }];
+  }
+  if (!state.opfsDirectoryStack.length) {
+    state.opfsDirectoryStack = [{ name: "Privado", handle: state.opfsRootHandle }];
+  }
+  return state.opfsRootHandle;
+}
+
+async function getActiveDirectoryHandle() {
+  if (state.currentDirectorySource === "native") {
+    return state.directoryHandle;
+  }
+  await ensureOpfsRoot();
+  return state.opfsCurrentDirectoryHandle;
+}
+
+async function listDirectoryEntries(directoryHandle, source) {
+  const entries = [];
+  for await (const [name, handle] of directoryHandle.entries()) {
+    entries.push({ name, handle, kind: handle.kind, source });
+  }
+  return entries.sort((a, b) => {
+    if (a.kind !== b.kind) {
+      return a.kind === "directory" ? -1 : 1;
+    }
+    return a.name.localeCompare(b.name);
+  });
+}
+
+async function openHandleInEditor(handle, source, textarea, imagePreview, editorLabel, readonlyHint, status) {
+  const file = await handle.getFile();
+  state.fileHandle = handle;
+  state.currentFileSource = source;
+  state.currentFileName = file.name;
+  state.currentFileKind = isImageName(file.name) ? "image" : "text";
+  editorLabel.textContent = `Archivo abierto: ${file.name}`;
+
+  if (state.currentFileKind === "image") {
+    imagePreview.src = URL.createObjectURL(file);
+    imagePreview.hidden = false;
+    textarea.hidden = true;
+    readonlyHint.textContent = "Imagen abierta en modo solo lectura.";
+    status.textContent = `Imagen abierta: ${file.name}`;
+    return;
+  }
+
+  textarea.hidden = false;
+  imagePreview.hidden = true;
+  textarea.value = await file.text();
+  readonlyHint.textContent = source === "opfs" ? "Archivo listo para editar." : "Archivo listo para editar.";
+  status.textContent = `Archivo de texto abierto: ${file.name}`;
+}
+
 function clearCanvas(canvas) {
   const context = canvas.getContext("2d");
   context.clearRect(0, 0, canvas.width, canvas.height);
@@ -1116,6 +1493,10 @@ function encodeAuthenticationCredential(credential) {
 
 function round(value) {
   return Math.round(value * 10) / 10;
+}
+
+function isImageName(fileName) {
+  return /\.(png|jpg|jpeg|gif|webp|svg|bmp)$/i.test(fileName);
 }
 
 function isValidHttpUrl(value) {

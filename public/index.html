@@ -3,8 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f4efe9" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="PWA instalable con demos de capacidades nativas del navegador." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/assets/icon-192.png" />
     <link rel="apple-touch-icon" href="/assets/icon-192.png" />
@@ -14,44 +17,32 @@
   <body>
     <div class="app-shell">
       <header class="hero">
-        <p class="eyebrow">PWA instalable</p>
-        <h1>Native Demos para movil</h1>
+        <h1>Native Demos</h1>
         <p class="hero-copy">
-          Una coleccion de experiencias inspiradas en What PWA Can Do Today para explorar
-          almacenamiento, sensores, captura, autenticacion y transiciones modernas.
+          Demos nativos para explorar almacenamiento, sensores, captura y autenticacion.
         </p>
-        <div class="hero-actions">
-          <button id="install-button" class="primary-button" disabled>Instalar app</button>
-          <button id="offline-button" class="ghost-button">Ver estado offline</button>
-        </div>
-        <div class="status-pills">
-          <span id="network-pill" class="pill">Online</span>
-          <span id="secure-pill" class="pill">Secure Context</span>
-          <span id="sw-pill" class="pill">Service Worker</span>
-        </div>
       </header>
 
       <main>
-        <section class="section">
+        <section id="menu-section" class="section">
           <div class="section-heading">
             <div>
-              <p class="eyebrow">Navegacion</p>
-              <h2>Demos disponibles</h2>
+              <p class="eyebrow">Menu</p>
+              <h2>Selecciona una experiencia</h2>
             </div>
-            <p class="section-copy">Cada tarjeta abre una demo con controles propios y deteccion de soporte.</p>
+            <p class="section-copy">Todo organizado para usarlo facil desde movil.</p>
           </div>
           <div id="demo-nav" class="demo-nav"></div>
         </section>
 
-        <section class="section">
-          <div class="section-heading">
+        <section id="viewer-section" class="section" hidden>
+          <div class="section-heading viewer-heading">
             <div>
-              <p class="eyebrow">Experiencias</p>
-              <h2>Laboratorio PWA</h2>
+              <h2 id="viewer-title">Laboratorio PWA</h2>
             </div>
-            <p class="section-copy">Probado para funcionar mejor en contexto seguro, especialmente desde `localhost`.</p>
+            <button id="back-to-menu" class="back-button">Salir</button>
           </div>
-          <div id="demo-grid" class="demo-grid"></div>
+          <div id="demo-view" class="demo-view"></div>
         </section>
       </main>
     </div>
