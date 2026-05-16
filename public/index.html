@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4efe9" />
+    <meta name="description" content="PWA instalable con demos de capacidades nativas del navegador." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/assets/icon-192.png" />
+    <link rel="apple-touch-icon" href="/assets/icon-192.png" />
+    <link rel="stylesheet" href="/css/styles.css" />
+    <title>PWA Native Demos</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="hero">
+        <p class="eyebrow">PWA instalable</p>
+        <h1>Native Demos para movil</h1>
+        <p class="hero-copy">
+          Una coleccion de experiencias inspiradas en What PWA Can Do Today para explorar
+          almacenamiento, sensores, captura, autenticacion y transiciones modernas.
+        </p>
+        <div class="hero-actions">
+          <button id="install-button" class="primary-button" disabled>Instalar app</button>
+          <button id="offline-button" class="ghost-button">Ver estado offline</button>
+        </div>
+        <div class="status-pills">
+          <span id="network-pill" class="pill">Online</span>
+          <span id="secure-pill" class="pill">Secure Context</span>
+          <span id="sw-pill" class="pill">Service Worker</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Navegacion</p>
+              <h2>Demos disponibles</h2>
+            </div>
+            <p class="section-copy">Cada tarjeta abre una demo con controles propios y deteccion de soporte.</p>
+          </div>
+          <div id="demo-nav" class="demo-nav"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Experiencias</p>
+              <h2>Laboratorio PWA</h2>
+            </div>
+            <p class="section-copy">Probado para funcionar mejor en contexto seguro, especialmente desde `localhost`.</p>
+          </div>
+          <div id="demo-grid" class="demo-grid"></div>
+        </section>
+      </main>
+    </div>
+
+    <template id="demo-card-template">
+      <article class="demo-card" data-demo-card>
+        <div class="demo-card-header">
+          <div>
+            <p class="demo-kicker"></p>
+            <h3 class="demo-title"></h3>
+          </div>
+          <span class="support-chip"></span>
+        </div>
+        <p class="demo-description"></p>
+        <div class="demo-body"></div>
+      </article>
+    </template>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
