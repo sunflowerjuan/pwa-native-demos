@@ -100,3 +100,29 @@ Comportamiento:
 - El frontend solicita al backend las opciones de registro o autenticacion.
 - Luego usa `navigator.credentials` para invocar el mecanismo nativo del dispositivo.
 - Finalmente envia la respuesta al servidor para verificacion criptografica.
+
+## Demo 3: Face detection
+
+Que hace:
+
+- Abre la camara frontal.
+- Detecta el rostro principal en tiempo real.
+- Dibuja una caja sobre la cara y, cuando el navegador lo entrega, tambien landmarks como ojos, nariz o boca.
+
+APIs y herramientas:
+
+- `navigator.mediaDevices.getUserMedia()`
+- `FaceDetector`
+- `CanvasRenderingContext2D`
+
+Partes clave del codigo:
+
+- `public/js/app.js`
+- Funcion `renderFaceDetectionDemo()`
+- Bucle `runFaceLoop()`
+
+Comportamiento:
+
+- El video se reproduce en vivo.
+- Un `canvas` absoluto se dibuja sobre el video.
+- Cada ciclo consulta el detector y pinta resultados sobre la capa superior.
