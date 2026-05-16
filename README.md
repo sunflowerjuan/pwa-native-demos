@@ -126,3 +126,31 @@ Comportamiento:
 - El video se reproduce en vivo.
 - Un `canvas` absoluto se dibuja sobre el video.
 - Cada ciclo consulta el detector y pinta resultados sobre la capa superior.
+
+## Demo 4: Barcode detection
+
+Que hace:
+
+- Abre la camara trasera.
+- Analiza frames en vivo buscando QR y codigos de barras.
+- Resalta el area encontrada.
+- Si el valor detectado es una URL, habilita un boton para abrirla.
+
+APIs y herramientas:
+
+- `navigator.mediaDevices.getUserMedia()`
+- `BarcodeDetector`
+- `URL`
+
+Partes clave del codigo:
+
+- `public/js/app.js`
+- Funcion `renderBarcodeDemo()`
+- Bucle `runBarcodeLoop()`
+- Helper `isValidHttpUrl()`
+
+Comportamiento:
+
+- El demo captura el stream de video.
+- Se consulta el detector por frame.
+- Se conserva el ultimo valor detectado para permitir una accion contextual.
