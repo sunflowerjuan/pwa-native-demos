@@ -755,6 +755,7 @@ function renderViewTransitionDemo(root, supported) {
   const detail = document.createElement("div");
   detail.className = "vt-detail panel";
   detail.innerHTML = "<strong>Selecciona una tarjeta</strong><p class='small-text'>El detalle aparecera aqui.</p>";
+  const resetButton = createButton("Reiniciar vista");
 
   const cards = [
     { title: "Flujo PWA", text: "Transicion entre una portada y un detalle informativo." },
@@ -783,7 +784,21 @@ function renderViewTransitionDemo(root, supported) {
     gallery.append(card);
   });
 
-  root.append(info, gallery, detail);
+  resetButton.addEventListener("click", () => {
+    const reset = () => {
+      gallery.querySelectorAll(".vt-card").forEach((element) => element.classList.remove("vt-active"));
+      detail.classList.remove("vt-active");
+      detail.innerHTML = "<strong>Selecciona una tarjeta</strong><p class='small-text'>El detalle aparecera aqui.</p>";
+    };
+
+    if (supported) {
+      document.startViewTransition(reset);
+    } else {
+      reset();
+    }
+  });
+
+  root.append(info, gallery, detail, resetButton);
 }
 
 function row(...elements) {
