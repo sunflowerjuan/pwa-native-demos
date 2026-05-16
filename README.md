@@ -232,3 +232,28 @@ Comportamiento:
 
 - El demo transforma una figura 3D con estilos CSS.
 - Cada evento del sensor actualiza la rotacion y el texto de estado.
+
+## Demo 8: Motion
+
+Que hace:
+
+- Solicita permiso de lectura si el sistema lo requiere.
+- Muestra aceleracion en los ejes X, Y y Z.
+- Calcula una energia de actividad y un pico maximo observado.
+- Representa la actividad y rotacion con barras.
+
+APIs y herramientas:
+
+- `DeviceMotionEvent`
+- `event.accelerationIncludingGravity`
+- `event.rotationRate`
+
+Partes clave del codigo:
+
+- `public/js/app.js`
+- Funcion `renderMotionDemo()`
+
+Comportamiento:
+
+- Cada evento alimenta tarjetas de metricas y barras visuales.
+- El valor de pico se mantiene para mostrar la mayor intensidad detectada.

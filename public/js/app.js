@@ -648,13 +648,15 @@ function renderMotionDemo(root, supported) {
   const accelY = createMetric("Accel Y", "0");
   const accelZ = createMetric("Accel Z", "0");
   const rotation = createMetric("Rotacion", "0");
-  metrics.append(accelX.card, accelY.card, accelZ.card, rotation.card);
+  const peak = createMetric("Pico", "0");
+  metrics.append(accelX.card, accelY.card, accelZ.card, rotation.card, peak.card);
   const bars = document.createElement("div");
   bars.className = "bars";
   const activityBar = createBar();
   const rotationBar = createBar();
   bars.append(activityBar.wrap, rotationBar.wrap);
   const status = createParagraph("status-text", "Sin movimiento detectado.");
+  let peakActivity = 0;
 
   permissionButton.addEventListener("click", async () => {
     const granted = await requestMotionPermission("DeviceMotionEvent");
@@ -668,11 +670,13 @@ function renderMotionDemo(root, supported) {
       const z = round(event.accelerationIncludingGravity?.z || 0);
       const rotationRate = round(Math.abs(event.rotationRate?.alpha || 0) + Math.abs(event.rotationRate?.beta || 0) + Math.abs(event.rotationRate?.gamma || 0));
       const activity = Math.min(100, Math.round((Math.abs(x) + Math.abs(y) + Math.abs(z)) * 4));
+      peakActivity = Math.max(peakActivity, activity);
 
       accelX.value.textContent = String(x);
       accelY.value.textContent = String(y);
       accelZ.value.textContent = String(z);
       rotation.value.textContent = String(rotationRate);
+      peak.value.textContent = String(peakActivity);
       activityBar.fill.style.width = `${activity}%`;
       rotationBar.fill.style.width = `${Math.min(rotationRate, 100)}%`;
       status.textContent = `Actividad: ${activity}% | Rotacion: ${rotationRate}`;
