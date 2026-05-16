@@ -397,6 +397,9 @@ function renderFaceDetectionDemo(root, supported) {
 
 function renderBarcodeDemo(root, supported) {
   const info = createParagraph("small-text", supported ? "Apunta la camara a un QR o codigo de barras." : "Se muestra la interfaz, pero Barcode Detection API no esta disponible en este navegador.");
+  const supportPanel = document.createElement("div");
+  supportPanel.className = "panel";
+  supportPanel.innerHTML = `<strong>API usada</strong><p class="small-text">BarcodeDetector: ${supported ? "disponible" : "no disponible"}</p>`;
   const video = document.createElement("video");
   video.autoplay = true;
   video.playsInline = true;
@@ -407,8 +410,11 @@ function renderBarcodeDemo(root, supported) {
   wrap.className = "detector-overlay";
   wrap.append(video, canvas);
   const output = createParagraph("status-text", "Sin codigos detectados.");
+  const openLinkButton = createButton("Abrir resultado");
+  openLinkButton.disabled = true;
   const start = createButton("Escanear", !("mediaDevices" in navigator));
   const stop = createButton("Detener");
+  let lastDetectedValue = "";
 
   start.addEventListener("click", async () => {
     try {
@@ -416,7 +422,15 @@ function renderBarcodeDemo(root, supported) {
       attachStream("barcode", video, stream);
       output.textContent = supported ? "Buscando codigos..." : "Camara activa, pero el detector no esta soportado.";
       if (supported) {
-        runBarcodeLoop(video, canvas, output);
+        runBarcodeLoop(video, canvas, output, {
+          onDetect(rawValue) {
+            lastDetectedValue = rawValue;
+            openLinkButton.disabled = !isValidHttpUrl(rawValue);
+          },
+          onIdle() {
+            openLinkButton.disabled = true;
+          },
+        });
       }
     } catch (error) {
       output.textContent = error.message || "No se pudo abrir la camara.";
@@ -428,9 +442,17 @@ function renderBarcodeDemo(root, supported) {
     stopLoop("barcode-loop");
     clearCanvas(canvas);
     output.textContent = "Escaneo detenido.";
+    openLinkButton.disabled = true;
+    lastDetectedValue = "";
   });
 
-  root.append(info, wrap, row(start, stop), output);
+  openLinkButton.addEventListener("click", () => {
+    if (isValidHttpUrl(lastDetectedValue)) {
+      window.open(lastDetectedValue, "_blank", "noopener,noreferrer");
+    }
+  });
+
+  root.append(info, supportPanel, wrap, row(start, stop, openLinkButton), output);
 }
 
 function renderScreenCaptureDemo(root, supported) {
@@ -835,7 +857,7 @@ function runFaceLoop(video, canvas, status, showLandmarksCheckbox) {
   tick();
 }
 
-function runBarcodeLoop(video, canvas, output) {
+function runBarcodeLoop(video, canvas, output, callbacks = {}) {
   const context = canvas.getContext("2d");
   const tick = async () => {
     if (!video.videoWidth || !video.videoHeight || !state.barcodeDetector) {
@@ -855,8 +877,10 @@ function runBarcodeLoop(video, canvas, output) {
         context.lineWidth = 4;
         context.strokeRect(boundingBox.x, boundingBox.y, boundingBox.width, boundingBox.height);
         output.textContent = `Detectado: ${rawValue}`;
+        callbacks.onDetect?.(rawValue);
       } else {
         output.textContent = "Buscando QR o codigo de barras...";
+        callbacks.onIdle?.();
       }
     } catch (error) {
       output.textContent = error.message || "Error en la deteccion.";
@@ -1018,4 +1042,13 @@ function encodeAuthenticationCredential(credential) {
 
 function round(value) {
   return Math.round(value * 10) / 10;
+}
+
+function isValidHttpUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch (_error) {
+    return false;
+  }
 }
