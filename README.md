@@ -209,3 +209,26 @@ Comportamiento:
 - El stream del microfono se conecta tanto al grabador como al analizador.
 - Mientras se graba, un `canvas` dibuja barras de frecuencia en vivo.
 - Al detenerse, se construye un `Blob` reutilizable.
+
+## Demo 7: Orientation
+
+Que hace:
+
+- Solicita permiso de sensores cuando el navegador lo exige.
+- Escucha cambios de orientacion del dispositivo.
+- Rota un cubo 3D de acuerdo con los ejes `beta` y `gamma`.
+
+APIs y herramientas:
+
+- `DeviceOrientationEvent`
+- Transformaciones CSS 3D
+
+Partes clave del codigo:
+
+- `public/js/app.js`
+- Funcion `renderOrientationDemo()`
+
+Comportamiento:
+
+- El demo transforma una figura 3D con estilos CSS.
+- Cada evento del sensor actualiza la rotacion y el texto de estado.

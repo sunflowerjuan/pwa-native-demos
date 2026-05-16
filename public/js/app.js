@@ -601,6 +601,7 @@ function renderAudioRecordingDemo(root, supported) {
 
 function renderOrientationDemo(root, supported) {
   const permissionButton = createButton("Activar sensores", !supported);
+  const resetButton = createButton("Reiniciar cubo");
   const info = createParagraph("small-text", supported ? "En iOS puede aparecer un permiso explicito para acceder a sensores de movimiento." : "DeviceOrientationEvent no esta soportado.");
   const status = createParagraph("status-text", "Sin datos todavia.");
   const scene = document.createElement("div");
@@ -630,7 +631,12 @@ function renderOrientationDemo(root, supported) {
     status.textContent = "Escuchando orientacion del dispositivo...";
   }, { once: true });
 
-  root.append(info, scene, permissionButton, status);
+  resetButton.addEventListener("click", () => {
+    cube.style.transform = "rotateX(0deg) rotateY(0deg)";
+    status.textContent = "Cubo reiniciado a la posicion base.";
+  });
+
+  root.append(info, scene, row(permissionButton, resetButton), status);
 }
 
 function renderMotionDemo(root, supported) {
