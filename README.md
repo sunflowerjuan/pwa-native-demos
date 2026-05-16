@@ -10,6 +10,17 @@ Proyecto de una Progressive Web App (PWA) instalable, orientada principalmente a
 - `HTML + CSS + JavaScript` sin framework para mantener control directo sobre las APIs nativas.
 - `@simplewebauthn/server` para el demo real de autenticacion con passkeys.
 
+## Conceptos PWA cubiertos
+
+- Instalacion desde `manifest.webmanifest`
+- Iconos `192x192` y `512x512`
+- `display: standalone`
+- `theme_color` y `background_color`
+- `Service Worker` con cache del shell
+- Navegacion funcional sin red para recursos ya cacheados
+- Interfaz responsive con foco en pantallas moviles
+- Señales de estado para red, contexto seguro y activacion del service worker
+
 ## Ejecucion local
 
 1. Instalar dependencias:
@@ -40,6 +51,13 @@ Importante:
 - `public/sw.js`: cache del shell de la aplicacion.
 - `public/manifest.webmanifest`: metadatos de instalacion.
 - `public/assets/`: iconos para instalacion.
+
+## Compatibilidad y permisos
+
+- `Authentication`, `FileSystem`, `Screen capture`, `Face detection` y `Barcode detection` dependen de contexto seguro y permiso explicito del usuario.
+- `Orientation` y `Motion` en iOS pueden requerir un gesto previo y `requestPermission()`.
+- `FaceDetector`, `BarcodeDetector` y `View Transitions` no estan disponibles en todos los navegadores.
+- Cada tarjeta detecta soporte y adapta el mensaje o el comportamiento cuando falta una API.
 
 ## Demo 1: FileSystem
 
