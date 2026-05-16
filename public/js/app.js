@@ -457,6 +457,9 @@ function renderBarcodeDemo(root, supported) {
 
 function renderScreenCaptureDemo(root, supported) {
   const info = createParagraph("small-text", supported ? "Comparte una pantalla, ventana o pestana y luego toma una instantanea desde el stream." : "getDisplayMedia no esta disponible aqui.");
+  const supportPanel = document.createElement("div");
+  supportPanel.className = "panel";
+  supportPanel.innerHTML = `<strong>API usada</strong><p class="small-text">getDisplayMedia: ${supported ? "disponible" : "no disponible"}</p>`;
   const video = document.createElement("video");
   video.autoplay = true;
   video.playsInline = true;
@@ -464,6 +467,7 @@ function renderScreenCaptureDemo(root, supported) {
   const status = createParagraph("status-text", "Sin captura iniciada.");
   const start = createButton("Iniciar captura", !supported);
   const shot = createButton("Tomar imagen");
+  const download = createButton("Descargar imagen");
   const stop = createButton("Detener");
 
   start.addEventListener("click", async () => {
@@ -490,12 +494,25 @@ function renderScreenCaptureDemo(root, supported) {
     status.textContent = "Fotograma capturado desde el stream.";
   });
 
+  download.addEventListener("click", () => {
+    if (!snapshot.width || !snapshot.height) {
+      status.textContent = "Toma primero una imagen desde la captura.";
+      return;
+    }
+    snapshot.toBlob((blob) => {
+      if (blob) {
+        downloadBlob("captura-pwa.png", blob);
+        status.textContent = "Imagen descargada.";
+      }
+    }, "image/png");
+  });
+
   stop.addEventListener("click", () => {
     stopStream("screen");
     status.textContent = "Captura detenida.";
   });
 
-  root.append(info, video, row(start, shot, stop), snapshot, status);
+  root.append(info, supportPanel, video, row(start, shot, download, stop), snapshot, status);
 }
 
 function renderAudioRecordingDemo(root, supported) {

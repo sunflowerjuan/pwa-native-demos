@@ -154,3 +154,29 @@ Comportamiento:
 - El demo captura el stream de video.
 - Se consulta el detector por frame.
 - Se conserva el ultimo valor detectado para permitir una accion contextual.
+
+## Demo 5: Screen capture
+
+Que hace:
+
+- Inicia una captura de pantalla, ventana o pestana.
+- Muestra el stream capturado en vivo.
+- Permite extraer un fotograma a un `canvas`.
+- Permite descargar la imagen capturada.
+
+APIs y herramientas:
+
+- `navigator.mediaDevices.getDisplayMedia()`
+- `HTMLCanvasElement.toBlob()`
+
+Partes clave del codigo:
+
+- `public/js/app.js`
+- Funcion `renderScreenCaptureDemo()`
+- Helper `downloadBlob()`
+
+Comportamiento:
+
+- El usuario elige la superficie a compartir.
+- El video previsualiza la captura.
+- Un boton copia el frame actual al `canvas`.
