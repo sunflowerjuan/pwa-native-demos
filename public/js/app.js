@@ -29,7 +29,7 @@ const state = {
     "FaceDetector" in window
       ? new FaceDetector({ fastMode: true, maxDetectedFaces: 1 })
       : null,
-  viewTransitionSelection: null,
+  viewTransitionSelection: "cross-fade",
 };
 
 const demoDefinitions = [
@@ -149,7 +149,9 @@ function renderDemoNavigation() {
 }
 
 function bindMenuNavigation() {
-  backToMenuButton.addEventListener("click", goToMenu);
+  backToMenuButton.addEventListener("click", () => {
+    runConfiguredViewTransition(() => goToMenu());
+  });
   window.addEventListener("hashchange", openDemoFromHash);
 }
 
@@ -189,6 +191,20 @@ function goToMenu(options = {}) {
   }
 }
 
+function applyConfiguredViewTransition() {
+  document.documentElement.dataset.vtType =
+    state.viewTransitionSelection || "cross-fade";
+}
+
+function runConfiguredViewTransition(mutate) {
+  applyConfiguredViewTransition();
+  if ("startViewTransition" in document) {
+    document.startViewTransition(mutate);
+    return;
+  }
+  mutate();
+}
+
 function renderActiveDemo(demo) {
   const fragment = cardTemplate.content.cloneNode(true);
   const card = fragment.querySelector("[data-demo-card]");
@@ -214,7 +230,6 @@ function renderActiveDemo(demo) {
   hero.hidden = true;
   menuSection.hidden = true;
   viewerSection.hidden = false;
-  viewerSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function registerServiceWorker() {
@@ -741,6 +756,10 @@ function renderAuthenticationDemo(root, supported) {
       status.textContent = verification.verified
         ? "Autenticacion exitosa."
         : "No se pudo autenticar la passkey.";
+      if (verification.verified) {
+        status.textContent = "Listo para una nueva accion.";
+        showActionModal("Autenticacion exitosa", "La passkey fue validada.");
+      }
     } catch (error) {
       status.textContent = error.message || "Fallo la autenticacion.";
     }
@@ -764,7 +783,11 @@ function renderAuthenticationDemo(root, supported) {
     }
   });
 
-  root.append(userInput, row(registerButton, authButton, clearButton), status);
+  root.append(
+    userInput,
+    row(registerButton, authButton, clearButton),
+    status,
+  );
 }
 
 function renderFaceDetectionDemo(root, supported) {
@@ -898,19 +921,55 @@ function renderScreenCaptureDemo(root, supported) {
       : "Esta experiencia no esta disponible en este dispositivo.",
   );
   const start = createButton("Capturar", !supported);
-  const shot = createButton("Foto");
-  const download = createButton("Descargar imagen");
-  const stop = createButton("Detener");
+  const shot = createButton("Foto", true);
+  const download = createButton("Descargar imagen", true);
+  const stop = createButton("Detener", true);
+  let isCapturing = false;
+  let isStartingCapture = false;
+  let hasSnapshot = false;
+
+  const resetSnapshot = () => {
+    const context = snapshot.getContext("2d");
+    context.clearRect(0, 0, snapshot.width, snapshot.height);
+    snapshot.width = 0;
+    snapshot.height = 0;
+    hasSnapshot = false;
+  };
+
+  const syncControls = () => {
+    start.disabled = !supported || isCapturing || isStartingCapture;
+    shot.disabled = !isCapturing;
+    stop.disabled = !isCapturing;
+    download.disabled = !hasSnapshot;
+  };
+
+  syncControls();
 
   start.addEventListener("click", async () => {
     try {
+      resetSnapshot();
+      isStartingCapture = true;
+      syncControls();
       const stream = await navigator.mediaDevices.getDisplayMedia({
         video: { displaySurface: "browser" },
         audio: true,
       });
+      stream.getVideoTracks().forEach((track) => {
+        track.addEventListener("ended", () => {
+          isCapturing = false;
+          syncControls();
+          status.textContent = "La captura fue detenida.";
+        });
+      });
       attachStream("screen", video, stream);
+      isStartingCapture = false;
+      isCapturing = true;
+      syncControls();
       status.textContent = "Captura activa.";
     } catch (error) {
+      isStartingCapture = false;
+      isCapturing = false;
+      syncControls();
       status.textContent = error.message || "No se pudo iniciar la captura.";
     }
   });
@@ -925,6 +984,8 @@ function renderScreenCaptureDemo(root, supported) {
     snapshot
       .getContext("2d")
       .drawImage(video, 0, 0, snapshot.width, snapshot.height);
+    hasSnapshot = true;
+    syncControls();
     status.textContent = "Fotograma capturado desde el stream.";
   });
 
@@ -943,6 +1004,8 @@ function renderScreenCaptureDemo(root, supported) {
 
   stop.addEventListener("click", () => {
     stopStream("screen");
+    isCapturing = false;
+    syncControls();
     status.textContent = "Captura detenida.";
   });
 
@@ -961,12 +1024,40 @@ function renderAudioRecordingDemo(root, supported) {
       : "Esta experiencia no esta disponible en este dispositivo.",
   );
   const start = createButton("Grabar", !supported);
-  const stop = createButton("Detener");
-  const download = createButton("Descargar audio");
-  const saveToFileSystem = createButton("Guardar");
+  const stop = createButton("Detener", true);
+  const download = createButton("Descargar audio", true);
+  const saveToFileSystem = createButton("Guardar", true);
+  let isRecording = false;
+  let isStartingRecording = false;
+  let playerUrl = "";
+
+  const clearPlayer = () => {
+    if (playerUrl) {
+      URL.revokeObjectURL(playerUrl);
+      playerUrl = "";
+    }
+    player.removeAttribute("src");
+    player.load();
+  };
+
+  const syncAudioControls = () => {
+    start.disabled = !supported || isRecording || isStartingRecording;
+    stop.disabled = !isRecording;
+    download.disabled = !state.audioBlob;
+    saveToFileSystem.disabled = !state.audioBlob;
+  };
+
+  syncAudioControls();
 
   start.addEventListener("click", async () => {
+    if (isRecording) {
+      return;
+    }
     try {
+      clearPlayer();
+      state.audioBlob = null;
+      isStartingRecording = true;
+      syncAudioControls();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       attachStream("audio", player, stream);
       state.recordedChunks = [];
@@ -980,24 +1071,35 @@ function renderAudioRecordingDemo(root, supported) {
         state.audioBlob = new Blob(state.recordedChunks, {
           type: state.audioRecorder.mimeType || "audio/webm",
         });
+        stopStream("audio");
+        stopLoop("audio-loop");
         player.srcObject = null;
-        player.src = URL.createObjectURL(state.audioBlob);
+        playerUrl = URL.createObjectURL(state.audioBlob);
+        player.src = playerUrl;
+        isRecording = false;
+        syncAudioControls();
         status.textContent = "Grabacion lista para reproducir o descargar.";
       });
       setupAudioAnalyser(stream, waveform);
+      isStartingRecording = false;
       state.audioRecorder.start();
+      isRecording = true;
+      syncAudioControls();
       status.textContent = "Grabando...";
     } catch (error) {
+      isStartingRecording = false;
+      isRecording = false;
+      syncAudioControls();
       status.textContent = error.message || "No se pudo iniciar el microfono.";
     }
   });
 
   stop.addEventListener("click", () => {
     if (state.audioRecorder?.state === "recording") {
+      stop.disabled = true;
+      status.textContent = "Finalizando grabacion...";
       state.audioRecorder.stop();
     }
-    stopStream("audio");
-    stopLoop("audio-loop");
   });
 
   download.addEventListener("click", () => {
@@ -1228,70 +1330,55 @@ function renderMultitouchDemo(root, supported) {
 }
 
 function renderViewTransitionDemo(root, supported) {
-  const gallery = document.createElement("div");
-  gallery.className = "viewtransition-gallery";
-  const detail = document.createElement("div");
-  detail.className = "vt-detail panel";
-  detail.innerHTML =
-    "<strong>Selecciona una tarjeta</strong><p class='small-text'>El detalle aparecera aqui.</p>";
-  const resetButton = createButton("Reiniciar");
-
-  const cards = [
-    {
-      title: "Flujo PWA",
-      text: "Transicion entre una portada y un detalle informativo.",
-    },
-    {
-      title: "Modo movil",
-      text: "Simula un cambio entre vistas de una app instalada.",
-    },
-    {
-      title: "Estado activo",
-      text: "La tarjeta elegida se promueve a una vista ampliada.",
-    },
+  const transitionTypes = [
+    { id: "cross-fade", label: "Cross-fade" },
+    { id: "scale", label: "Scale" },
+    { id: "scale-slide", label: "Scale & slide" },
+    { id: "enlarging-icons", label: "Enlarging icons" },
+    { id: "swap", label: "Swap" },
   ];
+  const intro = createParagraph(
+    "small-text",
+    supported
+      ? "Elige un tipo de transicion y luego pulsa Salir para verla en la navegacion real de la app."
+      : "Este navegador mostrara el cambio de vista sin la animacion nativa.",
+  );
+  const typeRow = document.createElement("div");
+  typeRow.className = "vt-type-row";
+  const preview = document.createElement("div");
+  preview.className = "vt-preview panel";
+  const previewTitle = document.createElement("strong");
+  previewTitle.textContent = "Animation";
+  const previewCopy = createParagraph(
+    "small-text",
+    "La animacion elegida se aplica al volver desde cualquier demo hacia el menu principal con el boton Salir.",
+  );
+  const previewHint = document.createElement("div");
+  previewHint.className = "vt-preview-hint";
+  previewHint.textContent = "Pruebalo desde esta misma pantalla con Salir.";
+  preview.append(previewTitle, previewCopy, previewHint);
 
-  cards.forEach((item, index) => {
-    const card = document.createElement("button");
-    card.className = "vt-card";
-    card.innerHTML = `<strong>${item.title}</strong><span>${item.text}</span>`;
-    card.addEventListener("click", () => {
-      const applyChange = () => {
-        gallery
-          .querySelectorAll(".vt-card")
-          .forEach((element) => element.classList.remove("vt-active"));
-        card.classList.add("vt-active");
-        detail.classList.add("vt-active");
-        detail.innerHTML = `<strong>${item.title}</strong><p class="small-text">${item.text}</p><span class="mini-pill">Tarjeta ${index + 1}</span>`;
-      };
-
-      if (supported) {
-        document.startViewTransition(applyChange);
-      } else {
-        applyChange();
-      }
+  transitionTypes.forEach((type) => {
+    const button = document.createElement("button");
+    button.className = `chip-button vt-type-button${type.id === state.viewTransitionSelection ? " vt-type-button-active" : ""}`;
+    button.textContent = type.label;
+    button.addEventListener("click", () => {
+      state.viewTransitionSelection = type.id;
+      applyConfiguredViewTransition();
+      typeRow
+        .querySelectorAll(".vt-type-button")
+        .forEach((element) =>
+          element.classList.toggle(
+            "vt-type-button-active",
+            element === button,
+          ),
+        );
     });
-    gallery.append(card);
+    typeRow.append(button);
   });
 
-  resetButton.addEventListener("click", () => {
-    const reset = () => {
-      gallery
-        .querySelectorAll(".vt-card")
-        .forEach((element) => element.classList.remove("vt-active"));
-      detail.classList.remove("vt-active");
-      detail.innerHTML =
-        "<strong>Selecciona una tarjeta</strong><p class='small-text'>El detalle aparecera aqui.</p>";
-    };
-
-    if (supported) {
-      document.startViewTransition(reset);
-    } else {
-      reset();
-    }
-  });
-
-  root.append(gallery, detail, resetButton);
+  applyConfiguredViewTransition();
+  root.append(intro, typeRow, preview);
 }
 
 function row(...elements) {
@@ -1401,6 +1488,35 @@ function createParagraph(className, text) {
   paragraph.className = className;
   paragraph.textContent = text;
   return paragraph;
+}
+
+function showActionModal(title, message) {
+  document.querySelector(".action-modal")?.remove();
+  const overlay = document.createElement("div");
+  overlay.className = "action-modal";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  const card = document.createElement("div");
+  card.className = "action-modal-card";
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  const copy = createParagraph("small-text", message);
+  const button = createButton("Cerrar");
+  const close = () => overlay.remove();
+  button.addEventListener("click", close);
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) {
+      close();
+    }
+  });
+  card.append(heading, copy, button);
+  overlay.append(card);
+  document.body.append(overlay);
+  window.setTimeout(() => {
+    if (overlay.isConnected) {
+      overlay.remove();
+    }
+  }, 2200);
 }
 
 function createCheckbox(label) {
@@ -1684,10 +1800,31 @@ function downloadBlob(fileName, blob) {
 async function fetchJson(url, method = "GET", body) {
   const response = await fetch(url, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers: {
+      Accept: "application/json",
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
-  const data = await response.json();
+  const contentType = response.headers.get("content-type") || "";
+  const raw = await response.text();
+
+  if (!contentType.includes("application/json")) {
+    const preview = raw.replace(/\s+/g, " ").trim().slice(0, 80);
+    throw new Error(
+      `El backend devolvio ${contentType || "un contenido no JSON"} en ${url}. Abre la app desde http://localhost:3000 con npm start. Vista previa: ${preview || "sin contenido"}`,
+    );
+  }
+
+  let data;
+  try {
+    data = raw ? JSON.parse(raw) : {};
+  } catch (_error) {
+    throw new Error(
+      `La respuesta JSON de ${url} no se pudo leer correctamente. Verifica que el backend Express este corriendo en http://localhost:3000.`,
+    );
+  }
+
   if (!response.ok) {
     throw new Error(data.error || "Error inesperado.");
   }

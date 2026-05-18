@@ -12,13 +12,39 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 const rpName = "PWA Native Demos";
-const rpID = process.env.RP_ID || "localhost";
-const origin = process.env.ORIGIN || `http://${rpID}:${port}`;
-
 const userStore = new Map();
 
 app.use(express.json({ limit: "2mb" }));
-app.use(express.static(path.join(__dirname, "public"), { extensions: ["html"] }));
+app.use("/public", express.static(path.join(__dirname, "public")));
+app.use(express.static(__dirname, { extensions: ["html"] }));
+
+function getHostName(host = "") {
+  return String(host).split(":")[0];
+}
+
+function getRequestProtocol(req) {
+  return process.env.ORIGIN
+    ? new URL(process.env.ORIGIN).protocol.replace(":", "")
+    : req.headers["x-forwarded-proto"] || req.protocol || "http";
+}
+
+function getRequestHost(req) {
+  if (process.env.ORIGIN) {
+    return new URL(process.env.ORIGIN).host;
+  }
+  return req.headers["x-forwarded-host"] || req.headers.host || `localhost:${port}`;
+}
+
+function getRequestOrigin(req) {
+  if (process.env.ORIGIN) {
+    return process.env.ORIGIN;
+  }
+  return `${getRequestProtocol(req)}://${getRequestHost(req)}`;
+}
+
+function getRequestRpID(req) {
+  return process.env.RP_ID || getHostName(getRequestHost(req));
+}
 
 function getUser(userName) {
   if (!userStore.has(userName)) {
@@ -40,18 +66,21 @@ function getCredentialById(user, credentialID) {
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
-    rpID,
-    origin,
+    rpID: process.env.RP_ID || "dynamic",
+    origin: process.env.ORIGIN || "dynamic",
     users: userStore.size,
   });
 });
 
 app.post("/api/webauthn/register/options", async (req, res) => {
   try {
+    const rpID = getRequestRpID(req);
     const userName = String(req.body.userName || "").trim();
 
     if (!userName) {
-      return res.status(400).json({ error: "Debes ingresar un nombre de usuario." });
+      return res
+        .status(400)
+        .json({ error: "Debes ingresar un nombre de usuario." });
     }
 
     const user = getUser(userName);
@@ -75,12 +104,16 @@ app.post("/api/webauthn/register/options", async (req, res) => {
     user.currentChallenge = options.challenge;
     return res.json(options);
   } catch (error) {
-    return res.status(500).json({ error: error.message || "No se pudieron generar las opciones." });
+    return res
+      .status(500)
+      .json({ error: error.message || "No se pudieron generar las opciones." });
   }
 });
 
 app.post("/api/webauthn/register/verify", async (req, res) => {
   try {
+    const expectedOrigin = getRequestOrigin(req);
+    const expectedRPID = getRequestRpID(req);
     const { userName, credential } = req.body;
     const user = getUser(String(userName || "").trim());
 
@@ -89,8 +122,8 @@ app.post("/api/webauthn/register/verify", async (req, res) => {
       verification = await verifyRegistrationResponse({
         response: credential,
         expectedChallenge: user.currentChallenge,
-        expectedOrigin: origin,
-        expectedRPID: rpID,
+        expectedOrigin,
+        expectedRPID,
         requireUserVerification: false,
       });
     } catch (error) {
@@ -116,22 +149,34 @@ app.post("/api/webauthn/register/verify", async (req, res) => {
     user.currentChallenge = null;
     return res.json({ verified });
   } catch (error) {
-    return res.status(500).json({ verified: false, error: error.message || "No se pudo verificar el registro." });
+    return res
+      .status(500)
+      .json({
+        verified: false,
+        error: error.message || "No se pudo verificar el registro.",
+      });
   }
 });
 
 app.post("/api/webauthn/authenticate/options", async (req, res) => {
   try {
+    const rpID = getRequestRpID(req);
     const userName = String(req.body.userName || "").trim();
 
     if (!userName) {
-      return res.status(400).json({ error: "Debes ingresar un nombre de usuario." });
+      return res
+        .status(400)
+        .json({ error: "Debes ingresar un nombre de usuario." });
     }
 
     const user = getUser(userName);
 
     if (!user.credentials.length) {
-      return res.status(404).json({ error: "Ese usuario todavia no tiene credenciales registradas." });
+      return res
+        .status(404)
+        .json({
+          error: "Ese usuario todavia no tiene credenciales registradas.",
+        });
     }
 
     const options = await generateAuthenticationOptions({
@@ -146,18 +191,31 @@ app.post("/api/webauthn/authenticate/options", async (req, res) => {
     user.currentChallenge = options.challenge;
     return res.json(options);
   } catch (error) {
-    return res.status(500).json({ error: error.message || "No se pudieron generar las opciones de autenticacion." });
+    return res
+      .status(500)
+      .json({
+        error:
+          error.message ||
+          "No se pudieron generar las opciones de autenticacion.",
+      });
   }
 });
 
 app.post("/api/webauthn/authenticate/verify", async (req, res) => {
   try {
+    const expectedOrigin = getRequestOrigin(req);
+    const expectedRPID = getRequestRpID(req);
     const { userName, credential } = req.body;
     const user = getUser(String(userName || "").trim());
     const authenticator = getCredentialById(user, credential.id);
 
     if (!authenticator) {
-      return res.status(404).json({ verified: false, error: "No se encontro la credencial registrada." });
+      return res
+        .status(404)
+        .json({
+          verified: false,
+          error: "No se encontro la credencial registrada.",
+        });
     }
 
     let verification;
@@ -165,8 +223,8 @@ app.post("/api/webauthn/authenticate/verify", async (req, res) => {
       verification = await verifyAuthenticationResponse({
         response: credential,
         expectedChallenge: user.currentChallenge,
-        expectedOrigin: origin,
-        expectedRPID: rpID,
+        expectedOrigin,
+        expectedRPID,
         credential: {
           id: authenticator.id,
           publicKey: authenticator.publicKey,
@@ -187,7 +245,12 @@ app.post("/api/webauthn/authenticate/verify", async (req, res) => {
     user.currentChallenge = null;
     return res.json({ verified });
   } catch (error) {
-    return res.status(500).json({ verified: false, error: error.message || "No se pudo verificar la autenticacion." });
+    return res
+      .status(500)
+      .json({
+        verified: false,
+        error: error.message || "No se pudo verificar la autenticacion.",
+      });
   }
 });
 
@@ -205,9 +268,14 @@ app.delete("/api/webauthn/credentials/:userName", (req, res) => {
 });
 
 app.get(/^(?!\/api).*/, (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  res.sendFile(path.join(__dirname, "index.html"));
 });
 
-app.listen(port, () => {
-  console.log(`PWA Native Demos disponible en ${origin}`);
-});
+if (require.main === module) {
+  const localOrigin = process.env.ORIGIN || `http://localhost:${port}`;
+  app.listen(port, () => {
+    console.log(`PWA Native Demos disponible en ${localOrigin}`);
+  });
+}
+
+module.exports = app;
