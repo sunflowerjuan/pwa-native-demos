@@ -21,8 +21,14 @@ const state = {
   audioRecorder: null,
   audioAnalyser: null,
   audioContext: null,
-  barcodeDetector: "BarcodeDetector" in window ? new BarcodeDetector({ formats: ["qr_code", "ean_13", "code_128"] }) : null,
-  faceDetector: "FaceDetector" in window ? new FaceDetector({ fastMode: true, maxDetectedFaces: 1 }) : null,
+  barcodeDetector:
+    "BarcodeDetector" in window
+      ? new BarcodeDetector({ formats: ["qr_code", "ean_13", "code_128"] })
+      : null,
+  faceDetector:
+    "FaceDetector" in window
+      ? new FaceDetector({ fastMode: true, maxDetectedFaces: 1 })
+      : null,
   viewTransitionSelection: null,
 };
 
@@ -32,7 +38,8 @@ const demoDefinitions = [
     title: "Archivos",
     menuIcon: iconFolder,
     description: "",
-    supported: () => "showOpenFilePicker" in window && "showSaveFilePicker" in window,
+    supported: () =>
+      "showOpenFilePicker" in window && "showSaveFilePicker" in window,
     render: renderFileSystemDemo,
   },
   {
@@ -64,7 +71,9 @@ const demoDefinitions = [
     title: "Pantalla",
     menuIcon: iconScreen,
     description: "",
-    supported: () => "mediaDevices" in navigator && "getDisplayMedia" in navigator.mediaDevices,
+    supported: () =>
+      "mediaDevices" in navigator &&
+      "getDisplayMedia" in navigator.mediaDevices,
     render: renderScreenCaptureDemo,
   },
   {
@@ -172,7 +181,11 @@ function goToMenu(options = {}) {
   viewerTitle.textContent = "Laboratorio PWA";
 
   if (!options.keepHash && window.location.hash) {
-    history.replaceState(null, "", window.location.pathname + window.location.search);
+    history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search,
+    );
   }
 }
 
@@ -191,7 +204,9 @@ function renderActiveDemo(demo) {
   title.textContent = demo.title;
   description.remove();
   supportChip.textContent = supported ? "Soportado" : "Parcial / no soportado";
-  supportChip.style.background = supported ? "rgba(174, 197, 180, 0.5)" : "rgba(231, 199, 174, 0.5)";
+  supportChip.style.background = supported
+    ? "rgba(174, 197, 180, 0.5)"
+    : "rgba(231, 199, 174, 0.5)";
 
   demo.render(body, supported);
   demoView.replaceChildren(fragment);
@@ -208,13 +223,14 @@ async function registerServiceWorker() {
   }
 
   try {
-    await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.register("./sw.js");
   } catch (_error) {}
 }
 
 function renderFileSystemDemo(root, supported) {
   const nativeSupported = "showDirectoryPicker" in window && supported;
-  const opfsSupported = "storage" in navigator && "getDirectory" in navigator.storage;
+  const opfsSupported =
+    "storage" in navigator && "getDirectory" in navigator.storage;
   const tabs = document.createElement("div");
   tabs.className = "button-row";
   const nativeTab = createTabButton("Dispositivo", true);
@@ -222,7 +238,12 @@ function renderFileSystemDemo(root, supported) {
   opfsTab.disabled = !opfsSupported;
   tabs.append(nativeTab, opfsTab);
 
-  const status = createParagraph("status-text", nativeSupported ? "Pulsa Open directory para explorar una carpeta del dispositivo." : "Tu navegador no expone exploracion de directorios nativa.");
+  const status = createParagraph(
+    "status-text",
+    nativeSupported
+      ? "Pulsa Open directory para explorar una carpeta del dispositivo."
+      : "Tu navegador no expone exploracion de directorios nativa.",
+  );
   const layout = document.createElement("div");
   layout.className = "fs-layout";
   const sidebar = document.createElement("div");
@@ -230,8 +251,14 @@ function renderFileSystemDemo(root, supported) {
   const content = document.createElement("div");
   content.className = "fs-content";
 
-  const currentSource = createParagraph("small-text", "Espacio activo: dispositivo");
-  const currentDirectory = createParagraph("small-text", "Ubicacion: aun no seleccionada");
+  const currentSource = createParagraph(
+    "small-text",
+    "Espacio activo: dispositivo",
+  );
+  const currentDirectory = createParagraph(
+    "small-text",
+    "Ubicacion: aun no seleccionada",
+  );
   const breadcrumbBar = document.createElement("div");
   breadcrumbBar.className = "fs-breadcrumbs";
   const navControls = document.createElement("div");
@@ -251,22 +278,47 @@ function renderFileSystemDemo(root, supported) {
     createButton("Save"),
     createButton("Save as..."),
   );
-  const [openDirectoryButton, createFileButton, createDirectoryButton, saveButton, saveAsButton] = toolbar.children;
+  const [
+    openDirectoryButton,
+    createFileButton,
+    createDirectoryButton,
+    saveButton,
+    saveAsButton,
+  ] = toolbar.children;
 
   const editorLabel = createParagraph("small-text", "Archivo abierto: ninguno");
   const mobileExplorerLabel = createParagraph("small-text", "Explorador");
   const mobileEditorLabel = createParagraph("small-text", "Editor");
-  const textarea = createTextarea("Selecciona un archivo de texto para editarlo...");
+  const textarea = createTextarea(
+    "Selecciona un archivo de texto para editarlo...",
+  );
   const imagePreview = document.createElement("img");
   imagePreview.className = "fs-image-preview";
   imagePreview.hidden = true;
   const readonlyHint = createParagraph("small-text", "");
 
-  sidebar.append(currentSource, currentDirectory, breadcrumbBar, navControls, mobileExplorerLabel, tree);
-  content.append(toolbar, mobileEditorLabel, editorLabel, textarea, imagePreview, readonlyHint);
+  sidebar.append(
+    currentSource,
+    currentDirectory,
+    breadcrumbBar,
+    navControls,
+    mobileExplorerLabel,
+    tree,
+  );
+  content.append(
+    toolbar,
+    mobileEditorLabel,
+    editorLabel,
+    textarea,
+    imagePreview,
+    readonlyHint,
+  );
   layout.append(sidebar, content);
 
-  const getActiveStack = () => (state.currentDirectorySource === "native" ? state.nativeDirectoryStack : state.opfsDirectoryStack);
+  const getActiveStack = () =>
+    state.currentDirectorySource === "native"
+      ? state.nativeDirectoryStack
+      : state.opfsDirectoryStack;
 
   const getActivePath = () => {
     const stack = getActiveStack();
@@ -281,7 +333,10 @@ function renderFileSystemDemo(root, supported) {
     breadcrumbBar.replaceChildren();
 
     if (!stack.length) {
-      const hint = createParagraph("small-text", "Selecciona una carpeta para comenzar.");
+      const hint = createParagraph(
+        "small-text",
+        "Selecciona una carpeta para comenzar.",
+      );
       breadcrumbBar.append(hint);
       upButton.disabled = true;
       rootButton.disabled = true;
@@ -297,11 +352,19 @@ function renderFileSystemDemo(root, supported) {
           return;
         }
         if (state.currentDirectorySource === "native") {
-          state.nativeDirectoryStack = state.nativeDirectoryStack.slice(0, index + 1);
-          state.directoryHandle = state.nativeDirectoryStack.at(-1)?.handle || null;
+          state.nativeDirectoryStack = state.nativeDirectoryStack.slice(
+            0,
+            index + 1,
+          );
+          state.directoryHandle =
+            state.nativeDirectoryStack.at(-1)?.handle || null;
         } else {
-          state.opfsDirectoryStack = state.opfsDirectoryStack.slice(0, index + 1);
-          state.opfsCurrentDirectoryHandle = state.opfsDirectoryStack.at(-1)?.handle || null;
+          state.opfsDirectoryStack = state.opfsDirectoryStack.slice(
+            0,
+            index + 1,
+          );
+          state.opfsCurrentDirectoryHandle =
+            state.opfsDirectoryStack.at(-1)?.handle || null;
         }
         await refreshActiveTree();
       });
@@ -315,7 +378,10 @@ function renderFileSystemDemo(root, supported) {
   const renderTreeForEntries = (entries) => {
     tree.replaceChildren();
     if (!entries.length) {
-      const empty = createParagraph("small-text", "No hay archivos o carpetas en esta ubicacion.");
+      const empty = createParagraph(
+        "small-text",
+        "No hay archivos o carpetas en esta ubicacion.",
+      );
       tree.append(empty);
       return;
     }
@@ -328,10 +394,16 @@ function renderFileSystemDemo(root, supported) {
         if (entry.kind === "directory") {
           if (entry.source === "native") {
             state.directoryHandle = entry.handle;
-            state.nativeDirectoryStack.push({ name: entry.name, handle: entry.handle });
+            state.nativeDirectoryStack.push({
+              name: entry.name,
+              handle: entry.handle,
+            });
           } else {
             state.opfsCurrentDirectoryHandle = entry.handle;
-            state.opfsDirectoryStack.push({ name: entry.name, handle: entry.handle });
+            state.opfsDirectoryStack.push({
+              name: entry.name,
+              handle: entry.handle,
+            });
           }
           editorLabel.textContent = `Carpeta abierta: ${entry.name}`;
           await refreshActiveTree();
@@ -339,7 +411,15 @@ function renderFileSystemDemo(root, supported) {
         }
 
         try {
-          await openHandleInEditor(entry.handle, entry.source, textarea, imagePreview, editorLabel, readonlyHint, status);
+          await openHandleInEditor(
+            entry.handle,
+            entry.source,
+            textarea,
+            imagePreview,
+            editorLabel,
+            readonlyHint,
+            status,
+          );
         } catch (error) {
           status.textContent = error.message || "No se pudo abrir el archivo.";
         }
@@ -355,7 +435,9 @@ function renderFileSystemDemo(root, supported) {
         renderBreadcrumbs();
         return;
       }
-      renderTreeForEntries(await listDirectoryEntries(state.directoryHandle, "native"));
+      renderTreeForEntries(
+        await listDirectoryEntries(state.directoryHandle, "native"),
+      );
       currentDirectory.textContent = `Ubicacion: ${getActivePath() || state.currentDirectoryName || "seleccionada"}`;
       renderBreadcrumbs();
       return;
@@ -363,7 +445,9 @@ function renderFileSystemDemo(root, supported) {
 
     const opfsDirectory = await ensureOpfsRoot();
     state.opfsCurrentDirectoryHandle ||= opfsDirectory;
-    renderTreeForEntries(await listDirectoryEntries(state.opfsCurrentDirectoryHandle, "opfs"));
+    renderTreeForEntries(
+      await listDirectoryEntries(state.opfsCurrentDirectoryHandle, "opfs"),
+    );
     currentDirectory.textContent = `Ubicacion: ${getActivePath() || "/"}`;
     renderBreadcrumbs();
   };
@@ -379,9 +463,14 @@ function renderFileSystemDemo(root, supported) {
     setActiveTab(opfsTab, source === "opfs");
     currentSource.textContent = `Espacio activo: ${source === "native" ? "dispositivo" : "privado"}`;
     openDirectoryButton.disabled = source !== "native" || !nativeSupported;
-    status.textContent = source === "native"
-      ? (nativeSupported ? "Abre una carpeta del dispositivo para empezar." : "Este modo no esta disponible aqui.")
-      : (opfsSupported ? "Estas viendo tu espacio privado." : "Este modo no esta disponible aqui.");
+    status.textContent =
+      source === "native"
+        ? nativeSupported
+          ? "Abre una carpeta del dispositivo para empezar."
+          : "Este modo no esta disponible aqui."
+        : opfsSupported
+          ? "Estas viendo tu espacio privado."
+          : "Este modo no esta disponible aqui.";
     await refreshActiveTree();
   };
 
@@ -431,7 +520,8 @@ function renderFileSystemDemo(root, supported) {
       state.directoryHandle = state.nativeDirectoryStack.at(-1)?.handle || null;
     } else {
       state.opfsDirectoryStack.pop();
-      state.opfsCurrentDirectoryHandle = state.opfsDirectoryStack.at(-1)?.handle || null;
+      state.opfsCurrentDirectoryHandle =
+        state.opfsDirectoryStack.at(-1)?.handle || null;
     }
     await refreshActiveTree();
   });
@@ -460,7 +550,10 @@ function renderFileSystemDemo(root, supported) {
   });
 
   createDirectoryButton.addEventListener("click", async () => {
-    const directoryName = window.prompt("Nombre de la carpeta", "nueva-carpeta");
+    const directoryName = window.prompt(
+      "Nombre de la carpeta",
+      "nueva-carpeta",
+    );
     if (!directoryName) {
       return;
     }
@@ -497,7 +590,9 @@ function renderFileSystemDemo(root, supported) {
       if (state.currentFileSource === "opfs") {
         const fileName = state.currentFileName || "archivo-opfs.txt";
         const directory = await getActiveDirectoryHandle();
-        const handle = await directory.getFileHandle(fileName, { create: true });
+        const handle = await directory.getFileHandle(fileName, {
+          create: true,
+        });
         const writable = await handle.createWritable();
         await writable.write(textarea.value);
         await writable.close();
@@ -529,12 +624,17 @@ function renderFileSystemDemo(root, supported) {
       }
 
       if (state.currentFileSource === "opfs") {
-        const fileName = window.prompt("Guardar como", state.currentFileName || "copia-opfs.txt");
+        const fileName = window.prompt(
+          "Guardar como",
+          state.currentFileName || "copia-opfs.txt",
+        );
         if (!fileName) {
           return;
         }
         const directory = await getActiveDirectoryHandle();
-        const handle = await directory.getFileHandle(fileName, { create: true });
+        const handle = await directory.getFileHandle(fileName, {
+          create: true,
+        });
         const writable = await handle.createWritable();
         await writable.write(textarea.value);
         await writable.close();
@@ -558,7 +658,8 @@ function renderFileSystemDemo(root, supported) {
         status.textContent = `Archivo guardado como: ${handle.name}`;
       } else {
         downloadText(state.currentFileName || "nota-pwa.txt", textarea.value);
-        status.textContent = "Tu navegador descargo una copia local del archivo.";
+        status.textContent =
+          "Tu navegador descargo una copia local del archivo.";
       }
     } catch (error) {
       status.textContent = error.message || "No se pudo ejecutar Save as.";
@@ -571,7 +672,12 @@ function renderFileSystemDemo(root, supported) {
 
 function renderAuthenticationDemo(root, supported) {
   const userInput = createInput("Nombre de usuario");
-  const status = createParagraph("status-text", supported ? "Registra y usa tu acceso." : "Esta experiencia no esta disponible en este dispositivo.");
+  const status = createParagraph(
+    "status-text",
+    supported
+      ? "Registra y usa tu acceso."
+      : "Esta experiencia no esta disponible en este dispositivo.",
+  );
   const registerButton = createButton("Registrar", !supported);
   const authButton = createButton("Entrar", !supported);
   const clearButton = createButton("Borrar", !supported);
@@ -584,13 +690,25 @@ function renderAuthenticationDemo(root, supported) {
     }
 
     try {
-      const options = await fetchJson("/api/webauthn/register/options", "POST", { userName });
-      const credential = await navigator.credentials.create({ publicKey: decodeCreationOptions(options) });
-      const verification = await fetchJson("/api/webauthn/register/verify", "POST", {
-        userName,
-        credential: encodeRegistrationCredential(credential),
+      const options = await fetchJson(
+        "/api/webauthn/register/options",
+        "POST",
+        { userName },
+      );
+      const credential = await navigator.credentials.create({
+        publicKey: decodeCreationOptions(options),
       });
-      status.textContent = verification.verified ? "Passkey registrada correctamente." : "No se pudo verificar el registro.";
+      const verification = await fetchJson(
+        "/api/webauthn/register/verify",
+        "POST",
+        {
+          userName,
+          credential: encodeRegistrationCredential(credential),
+        },
+      );
+      status.textContent = verification.verified
+        ? "Passkey registrada correctamente."
+        : "No se pudo verificar el registro.";
     } catch (error) {
       status.textContent = error.message || "Fallo el registro de WebAuthn.";
     }
@@ -604,13 +722,25 @@ function renderAuthenticationDemo(root, supported) {
     }
 
     try {
-      const options = await fetchJson("/api/webauthn/authenticate/options", "POST", { userName });
-      const assertion = await navigator.credentials.get({ publicKey: decodeRequestOptions(options) });
-      const verification = await fetchJson("/api/webauthn/authenticate/verify", "POST", {
-        userName,
-        credential: encodeAuthenticationCredential(assertion),
+      const options = await fetchJson(
+        "/api/webauthn/authenticate/options",
+        "POST",
+        { userName },
+      );
+      const assertion = await navigator.credentials.get({
+        publicKey: decodeRequestOptions(options),
       });
-      status.textContent = verification.verified ? "Autenticacion exitosa." : "No se pudo autenticar la passkey.";
+      const verification = await fetchJson(
+        "/api/webauthn/authenticate/verify",
+        "POST",
+        {
+          userName,
+          credential: encodeAuthenticationCredential(assertion),
+        },
+      );
+      status.textContent = verification.verified
+        ? "Autenticacion exitosa."
+        : "No se pudo autenticar la passkey.";
     } catch (error) {
       status.textContent = error.message || "Fallo la autenticacion.";
     }
@@ -623,10 +753,14 @@ function renderAuthenticationDemo(root, supported) {
       return;
     }
     try {
-      await fetchJson(`/api/webauthn/credentials/${encodeURIComponent(userName)}`, "DELETE");
+      await fetchJson(
+        `/api/webauthn/credentials/${encodeURIComponent(userName)}`,
+        "DELETE",
+      );
       status.textContent = "Credenciales eliminadas del backend local.";
     } catch (error) {
-      status.textContent = error.message || "No se pudieron eliminar las credenciales.";
+      status.textContent =
+        error.message || "No se pudieron eliminar las credenciales.";
     }
   });
 
@@ -643,18 +777,33 @@ function renderFaceDetectionDemo(root, supported) {
   const wrap = document.createElement("div");
   wrap.className = "detector-overlay";
   wrap.append(video, canvas);
-  const status = createParagraph("status-text", supported ? "Camara lista." : "Esta experiencia no esta disponible en este dispositivo.");
+  const status = createParagraph(
+    "status-text",
+    supported
+      ? "Camara lista."
+      : "Esta experiencia no esta disponible en este dispositivo.",
+  );
   const landmarksLabel = createCheckbox("Mostrar rasgos");
   const start = createButton("Iniciar", !("mediaDevices" in navigator));
   const stop = createButton("Detener");
 
   start.addEventListener("click", async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user" },
+        audio: false,
+      });
       attachStream("face", video, stream);
-      status.textContent = supported ? "Detectando rostro..." : "Esta experiencia no esta disponible en este dispositivo.";
+      status.textContent = supported
+        ? "Detectando rostro..."
+        : "Esta experiencia no esta disponible en este dispositivo.";
       if (supported) {
-        runFaceLoop(video, canvas, status, landmarksLabel.querySelector("input"));
+        runFaceLoop(
+          video,
+          canvas,
+          status,
+          landmarksLabel.querySelector("input"),
+        );
       }
     } catch (error) {
       status.textContent = error.message || "No se pudo abrir la camara.";
@@ -681,7 +830,12 @@ function renderBarcodeDemo(root, supported) {
   const wrap = document.createElement("div");
   wrap.className = "detector-overlay";
   wrap.append(video, canvas);
-  const output = createParagraph("status-text", supported ? "Listo para escanear." : "Esta experiencia no esta disponible en este dispositivo.");
+  const output = createParagraph(
+    "status-text",
+    supported
+      ? "Listo para escanear."
+      : "Esta experiencia no esta disponible en este dispositivo.",
+  );
   const openLinkButton = createButton("Abrir resultado");
   openLinkButton.disabled = true;
   const start = createButton("Escanear", !("mediaDevices" in navigator));
@@ -690,9 +844,14 @@ function renderBarcodeDemo(root, supported) {
 
   start.addEventListener("click", async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+        audio: false,
+      });
       attachStream("barcode", video, stream);
-      output.textContent = supported ? "Buscando codigos..." : "Esta experiencia no esta disponible en este dispositivo.";
+      output.textContent = supported
+        ? "Buscando codigos..."
+        : "Esta experiencia no esta disponible en este dispositivo.";
       if (supported) {
         runBarcodeLoop(video, canvas, output, {
           onDetect(rawValue) {
@@ -732,7 +891,12 @@ function renderScreenCaptureDemo(root, supported) {
   video.autoplay = true;
   video.playsInline = true;
   const snapshot = document.createElement("canvas");
-  const status = createParagraph("status-text", supported ? "Selecciona una pantalla." : "Esta experiencia no esta disponible en este dispositivo.");
+  const status = createParagraph(
+    "status-text",
+    supported
+      ? "Selecciona una pantalla."
+      : "Esta experiencia no esta disponible en este dispositivo.",
+  );
   const start = createButton("Capturar", !supported);
   const shot = createButton("Foto");
   const download = createButton("Descargar imagen");
@@ -758,7 +922,9 @@ function renderScreenCaptureDemo(root, supported) {
     }
     snapshot.width = video.videoWidth;
     snapshot.height = video.videoHeight;
-    snapshot.getContext("2d").drawImage(video, 0, 0, snapshot.width, snapshot.height);
+    snapshot
+      .getContext("2d")
+      .drawImage(video, 0, 0, snapshot.width, snapshot.height);
     status.textContent = "Fotograma capturado desde el stream.";
   });
 
@@ -788,7 +954,12 @@ function renderAudioRecordingDemo(root, supported) {
   waveform.height = 160;
   const player = document.createElement("audio");
   player.controls = true;
-  const status = createParagraph("status-text", supported ? "Listo para grabar." : "Esta experiencia no esta disponible en este dispositivo.");
+  const status = createParagraph(
+    "status-text",
+    supported
+      ? "Listo para grabar."
+      : "Esta experiencia no esta disponible en este dispositivo.",
+  );
   const start = createButton("Grabar", !supported);
   const stop = createButton("Detener");
   const download = createButton("Descargar audio");
@@ -806,7 +977,9 @@ function renderAudioRecordingDemo(root, supported) {
         }
       });
       state.audioRecorder.addEventListener("stop", () => {
-        state.audioBlob = new Blob(state.recordedChunks, { type: state.audioRecorder.mimeType || "audio/webm" });
+        state.audioBlob = new Blob(state.recordedChunks, {
+          type: state.audioRecorder.mimeType || "audio/webm",
+        });
         player.srcObject = null;
         player.src = URL.createObjectURL(state.audioBlob);
         status.textContent = "Grabacion lista para reproducir o descargar.";
@@ -842,14 +1015,17 @@ function renderAudioRecordingDemo(root, supported) {
     }
 
     if (!("showSaveFilePicker" in window)) {
-      status.textContent = "Este navegador no permite guardar blobs en el sistema de archivos.";
+      status.textContent =
+        "Este navegador no permite guardar blobs en el sistema de archivos.";
       return;
     }
 
     try {
       const handle = await window.showSaveFilePicker({
         suggestedName: "grabacion-pwa.webm",
-        types: [{ description: "Audio WebM", accept: { "audio/webm": [".webm"] } }],
+        types: [
+          { description: "Audio WebM", accept: { "audio/webm": [".webm"] } },
+        ],
       });
       const writable = await handle.createWritable();
       await writable.write(state.audioBlob);
@@ -860,13 +1036,23 @@ function renderAudioRecordingDemo(root, supported) {
     }
   });
 
-  root.append(waveform, row(start, stop, download, saveToFileSystem), player, status);
+  root.append(
+    waveform,
+    row(start, stop, download, saveToFileSystem),
+    player,
+    status,
+  );
 }
 
 function renderOrientationDemo(root, supported) {
   const permissionButton = createButton("Activar", !supported);
   const resetButton = createButton("Reiniciar");
-  const status = createParagraph("status-text", supported ? "Listo para iniciar." : "Esta experiencia no esta disponible en este dispositivo.");
+  const status = createParagraph(
+    "status-text",
+    supported
+      ? "Listo para iniciar."
+      : "Esta experiencia no esta disponible en este dispositivo.",
+  );
   const scene = document.createElement("div");
   scene.className = "cube-scene";
   const cube = document.createElement("div");
@@ -879,20 +1065,24 @@ function renderOrientationDemo(root, supported) {
   });
   scene.append(cube);
 
-  permissionButton.addEventListener("click", async () => {
-    const granted = await requestMotionPermission("DeviceOrientationEvent");
-    if (!granted) {
-      status.textContent = "Permiso de orientacion denegado o no requerido.";
-      return;
-    }
-    window.addEventListener("deviceorientation", (event) => {
-      const beta = Math.round(event.beta || 0);
-      const gamma = Math.round(event.gamma || 0);
-      cube.style.transform = `rotateX(${beta / 2}deg) rotateY(${gamma / 2}deg)`;
-      status.textContent = `beta: ${beta}°, gamma: ${gamma}°`;
-    });
-    status.textContent = "Escuchando orientacion del dispositivo...";
-  }, { once: true });
+  permissionButton.addEventListener(
+    "click",
+    async () => {
+      const granted = await requestMotionPermission("DeviceOrientationEvent");
+      if (!granted) {
+        status.textContent = "Permiso de orientacion denegado o no requerido.";
+        return;
+      }
+      window.addEventListener("deviceorientation", (event) => {
+        const beta = Math.round(event.beta || 0);
+        const gamma = Math.round(event.gamma || 0);
+        cube.style.transform = `rotateX(${beta / 2}deg) rotateY(${gamma / 2}deg)`;
+        status.textContent = `beta: ${beta}°, gamma: ${gamma}°`;
+      });
+      status.textContent = "Escuchando orientacion del dispositivo...";
+    },
+    { once: true },
+  );
 
   resetButton.addEventListener("click", () => {
     cube.style.transform = "rotateX(0deg) rotateY(0deg)";
@@ -911,46 +1101,71 @@ function renderMotionDemo(root, supported) {
   const accelZ = createMetric("Accel Z", "0");
   const rotation = createMetric("Rotacion", "0");
   const peak = createMetric("Pico", "0");
-  metrics.append(accelX.card, accelY.card, accelZ.card, rotation.card, peak.card);
+  metrics.append(
+    accelX.card,
+    accelY.card,
+    accelZ.card,
+    rotation.card,
+    peak.card,
+  );
   const bars = document.createElement("div");
   bars.className = "bars";
   const activityBar = createBar();
   const rotationBar = createBar();
   bars.append(activityBar.wrap, rotationBar.wrap);
-  const status = createParagraph("status-text", supported ? "Listo para iniciar." : "Esta experiencia no esta disponible en este dispositivo.");
+  const status = createParagraph(
+    "status-text",
+    supported
+      ? "Listo para iniciar."
+      : "Esta experiencia no esta disponible en este dispositivo.",
+  );
   let peakActivity = 0;
 
-  permissionButton.addEventListener("click", async () => {
-    const granted = await requestMotionPermission("DeviceMotionEvent");
-    if (!granted) {
-      status.textContent = "Permiso de movimiento denegado o no requerido.";
-      return;
-    }
-    window.addEventListener("devicemotion", (event) => {
-      const x = round(event.accelerationIncludingGravity?.x || 0);
-      const y = round(event.accelerationIncludingGravity?.y || 0);
-      const z = round(event.accelerationIncludingGravity?.z || 0);
-      const rotationRate = round(Math.abs(event.rotationRate?.alpha || 0) + Math.abs(event.rotationRate?.beta || 0) + Math.abs(event.rotationRate?.gamma || 0));
-      const activity = Math.min(100, Math.round((Math.abs(x) + Math.abs(y) + Math.abs(z)) * 4));
-      peakActivity = Math.max(peakActivity, activity);
+  permissionButton.addEventListener(
+    "click",
+    async () => {
+      const granted = await requestMotionPermission("DeviceMotionEvent");
+      if (!granted) {
+        status.textContent = "Permiso de movimiento denegado o no requerido.";
+        return;
+      }
+      window.addEventListener("devicemotion", (event) => {
+        const x = round(event.accelerationIncludingGravity?.x || 0);
+        const y = round(event.accelerationIncludingGravity?.y || 0);
+        const z = round(event.accelerationIncludingGravity?.z || 0);
+        const rotationRate = round(
+          Math.abs(event.rotationRate?.alpha || 0) +
+            Math.abs(event.rotationRate?.beta || 0) +
+            Math.abs(event.rotationRate?.gamma || 0),
+        );
+        const activity = Math.min(
+          100,
+          Math.round((Math.abs(x) + Math.abs(y) + Math.abs(z)) * 4),
+        );
+        peakActivity = Math.max(peakActivity, activity);
 
-      accelX.value.textContent = String(x);
-      accelY.value.textContent = String(y);
-      accelZ.value.textContent = String(z);
-      rotation.value.textContent = String(rotationRate);
-      peak.value.textContent = String(peakActivity);
-      activityBar.fill.style.width = `${activity}%`;
-      rotationBar.fill.style.width = `${Math.min(rotationRate, 100)}%`;
-      status.textContent = `Actividad: ${activity}% | Rotacion: ${rotationRate}`;
-    });
-    status.textContent = "Leyendo movimiento...";
-  }, { once: true });
+        accelX.value.textContent = String(x);
+        accelY.value.textContent = String(y);
+        accelZ.value.textContent = String(z);
+        rotation.value.textContent = String(rotationRate);
+        peak.value.textContent = String(peakActivity);
+        activityBar.fill.style.width = `${activity}%`;
+        rotationBar.fill.style.width = `${Math.min(rotationRate, 100)}%`;
+        status.textContent = `Actividad: ${activity}% | Rotacion: ${rotationRate}`;
+      });
+      status.textContent = "Leyendo movimiento...";
+    },
+    { once: true },
+  );
 
   root.append(metrics, bars, permissionButton, status);
 }
 
 function renderMultitouchDemo(root, supported) {
-  const gestureLabel = createParagraph("status-text", "Gesto actual: inactivo.");
+  const gestureLabel = createParagraph(
+    "status-text",
+    "Gesto actual: inactivo.",
+  );
   const zone = document.createElement("div");
   zone.className = "touch-zone";
   const indicator = document.createElement("div");
@@ -963,7 +1178,10 @@ function renderMultitouchDemo(root, supported) {
   pointB.className = "touch-point";
   pointB.hidden = true;
   zone.append(indicator, pointA, pointB);
-  const status = createParagraph("status-text", "Toca con dos dedos para activar la demo.");
+  const status = createParagraph(
+    "status-text",
+    "Toca con dos dedos para activar la demo.",
+  );
 
   const updateTouches = (event) => {
     event.preventDefault();
@@ -1014,13 +1232,23 @@ function renderViewTransitionDemo(root, supported) {
   gallery.className = "viewtransition-gallery";
   const detail = document.createElement("div");
   detail.className = "vt-detail panel";
-  detail.innerHTML = "<strong>Selecciona una tarjeta</strong><p class='small-text'>El detalle aparecera aqui.</p>";
+  detail.innerHTML =
+    "<strong>Selecciona una tarjeta</strong><p class='small-text'>El detalle aparecera aqui.</p>";
   const resetButton = createButton("Reiniciar");
 
   const cards = [
-    { title: "Flujo PWA", text: "Transicion entre una portada y un detalle informativo." },
-    { title: "Modo movil", text: "Simula un cambio entre vistas de una app instalada." },
-    { title: "Estado activo", text: "La tarjeta elegida se promueve a una vista ampliada." },
+    {
+      title: "Flujo PWA",
+      text: "Transicion entre una portada y un detalle informativo.",
+    },
+    {
+      title: "Modo movil",
+      text: "Simula un cambio entre vistas de una app instalada.",
+    },
+    {
+      title: "Estado activo",
+      text: "La tarjeta elegida se promueve a una vista ampliada.",
+    },
   ];
 
   cards.forEach((item, index) => {
@@ -1029,7 +1257,9 @@ function renderViewTransitionDemo(root, supported) {
     card.innerHTML = `<strong>${item.title}</strong><span>${item.text}</span>`;
     card.addEventListener("click", () => {
       const applyChange = () => {
-        gallery.querySelectorAll(".vt-card").forEach((element) => element.classList.remove("vt-active"));
+        gallery
+          .querySelectorAll(".vt-card")
+          .forEach((element) => element.classList.remove("vt-active"));
         card.classList.add("vt-active");
         detail.classList.add("vt-active");
         detail.innerHTML = `<strong>${item.title}</strong><p class="small-text">${item.text}</p><span class="mini-pill">Tarjeta ${index + 1}</span>`;
@@ -1046,9 +1276,12 @@ function renderViewTransitionDemo(root, supported) {
 
   resetButton.addEventListener("click", () => {
     const reset = () => {
-      gallery.querySelectorAll(".vt-card").forEach((element) => element.classList.remove("vt-active"));
+      gallery
+        .querySelectorAll(".vt-card")
+        .forEach((element) => element.classList.remove("vt-active"));
       detail.classList.remove("vt-active");
-      detail.innerHTML = "<strong>Selecciona una tarjeta</strong><p class='small-text'>El detalle aparecera aqui.</p>";
+      detail.innerHTML =
+        "<strong>Selecciona una tarjeta</strong><p class='small-text'>El detalle aparecera aqui.</p>";
     };
 
     if (supported) {
@@ -1077,15 +1310,21 @@ function createButton(label, disabled = false) {
 }
 
 function iconFolder() {
-  return svgIcon('<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/>');
+  return svgIcon(
+    '<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/>',
+  );
 }
 
 function iconShield() {
-  return svgIcon('<path d="M12 3l7 3v5c0 4.5-2.8 7.6-7 10-4.2-2.4-7-5.5-7-10V6z"/><path d="M9.5 12.5 11 14l3.5-4"/>');
+  return svgIcon(
+    '<path d="M12 3l7 3v5c0 4.5-2.8 7.6-7 10-4.2-2.4-7-5.5-7-10V6z"/><path d="M9.5 12.5 11 14l3.5-4"/>',
+  );
 }
 
 function iconFace() {
-  return svgIcon('<path d="M8 9h.01M16 9h.01"/><path d="M8 14c1.1 1 2.4 1.5 4 1.5s2.9-.5 4-1.5"/><rect x="4" y="4" width="16" height="16" rx="5"/>');
+  return svgIcon(
+    '<path d="M8 9h.01M16 9h.01"/><path d="M8 14c1.1 1 2.4 1.5 4 1.5s2.9-.5 4-1.5"/><rect x="4" y="4" width="16" height="16" rx="5"/>',
+  );
 }
 
 function iconBarcode() {
@@ -1093,27 +1332,39 @@ function iconBarcode() {
 }
 
 function iconScreen() {
-  return svgIcon('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8M12 17v3"/>');
+  return svgIcon(
+    '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8M12 17v3"/>',
+  );
 }
 
 function iconMic() {
-  return svgIcon('<rect x="9" y="4" width="6" height="11" rx="3"/><path d="M6 10v1a6 6 0 0 0 12 0v-1M12 17v3"/>');
+  return svgIcon(
+    '<rect x="9" y="4" width="6" height="11" rx="3"/><path d="M6 10v1a6 6 0 0 0 12 0v-1M12 17v3"/>',
+  );
 }
 
 function iconCompass() {
-  return svgIcon('<circle cx="12" cy="12" r="8"/><path d="m10 14 1-4 4-1-1 4-4 1z"/>');
+  return svgIcon(
+    '<circle cx="12" cy="12" r="8"/><path d="m10 14 1-4 4-1-1 4-4 1z"/>',
+  );
 }
 
 function iconWave() {
-  return svgIcon('<path d="M3 13c2.5 0 2.5-4 5-4s2.5 6 5 6 2.5-4 5-4 2.5 2 3 2"/>');
+  return svgIcon(
+    '<path d="M3 13c2.5 0 2.5-4 5-4s2.5 6 5 6 2.5-4 5-4 2.5 2 3 2"/>',
+  );
 }
 
 function iconTouch() {
-  return svgIcon('<path d="M8.5 11V7.8a1.8 1.8 0 0 1 3.6 0V11"/><path d="M12.1 11V6.7a1.8 1.8 0 1 1 3.6 0V12"/><path d="M8.3 11H7a2 2 0 0 0-1.8 2.9l1.3 2.7A3 3 0 0 0 9.2 18H13a4 4 0 0 0 4-4v-1.7a1.8 1.8 0 1 0-3.6 0"/><path d="M5 20h12"/>');
+  return svgIcon(
+    '<path d="M8.5 11V7.8a1.8 1.8 0 0 1 3.6 0V11"/><path d="M12.1 11V6.7a1.8 1.8 0 1 1 3.6 0V12"/><path d="M8.3 11H7a2 2 0 0 0-1.8 2.9l1.3 2.7A3 3 0 0 0 9.2 18H13a4 4 0 0 0 4-4v-1.7a1.8 1.8 0 1 0-3.6 0"/><path d="M5 20h12"/>',
+  );
 }
 
 function iconCards() {
-  return svgIcon('<rect x="4" y="5" width="7" height="12" rx="2"/><rect x="13" y="7" width="7" height="12" rx="2"/>');
+  return svgIcon(
+    '<rect x="4" y="5" width="7" height="12" rx="2"/><rect x="13" y="7" width="7" height="12" rx="2"/>',
+  );
 }
 
 function svgIcon(content) {
@@ -1229,13 +1480,21 @@ function runFaceLoop(video, canvas, status, showLandmarksCheckbox) {
           context.fillStyle = "#df5767";
           face.landmarks.forEach((landmark) => {
             context.beginPath();
-            context.arc(landmark.location.x, landmark.location.y, 5, 0, Math.PI * 2);
+            context.arc(
+              landmark.location.x,
+              landmark.location.y,
+              5,
+              0,
+              Math.PI * 2,
+            );
             context.fill();
           });
         }
       });
 
-      status.textContent = faces.length ? `Rostros detectados: ${faces.length}` : "Buscando rostro...";
+      status.textContent = faces.length
+        ? `Rostros detectados: ${faces.length}`
+        : "Buscando rostro...";
     } catch (error) {
       status.textContent = error.message || "Error en la deteccion facial.";
     }
@@ -1264,7 +1523,12 @@ function runBarcodeLoop(video, canvas, output, callbacks = {}) {
         const [{ rawValue, boundingBox }] = barcodes;
         context.strokeStyle = "#9ddbaf";
         context.lineWidth = 4;
-        context.strokeRect(boundingBox.x, boundingBox.y, boundingBox.width, boundingBox.height);
+        context.strokeRect(
+          boundingBox.x,
+          boundingBox.y,
+          boundingBox.width,
+          boundingBox.height,
+        );
         output.textContent = `Detectado: ${rawValue}`;
         callbacks.onDetect?.(rawValue);
       } else {
@@ -1332,10 +1596,14 @@ async function ensureOpfsRoot() {
     state.opfsCurrentDirectoryHandle = state.opfsRootHandle;
     state.opfsCurrentDirectoryName = "Privado";
     state.opfsCurrentDirectoryPath = "/";
-    state.opfsDirectoryStack = [{ name: "Privado", handle: state.opfsRootHandle }];
+    state.opfsDirectoryStack = [
+      { name: "Privado", handle: state.opfsRootHandle },
+    ];
   }
   if (!state.opfsDirectoryStack.length) {
-    state.opfsDirectoryStack = [{ name: "Privado", handle: state.opfsRootHandle }];
+    state.opfsDirectoryStack = [
+      { name: "Privado", handle: state.opfsRootHandle },
+    ];
   }
   return state.opfsRootHandle;
 }
@@ -1361,7 +1629,15 @@ async function listDirectoryEntries(directoryHandle, source) {
   });
 }
 
-async function openHandleInEditor(handle, source, textarea, imagePreview, editorLabel, readonlyHint, status) {
+async function openHandleInEditor(
+  handle,
+  source,
+  textarea,
+  imagePreview,
+  editorLabel,
+  readonlyHint,
+  status,
+) {
   const file = await handle.getFile();
   state.fileHandle = handle;
   state.currentFileSource = source;
@@ -1381,7 +1657,10 @@ async function openHandleInEditor(handle, source, textarea, imagePreview, editor
   textarea.hidden = false;
   imagePreview.hidden = true;
   textarea.value = await file.text();
-  readonlyHint.textContent = source === "opfs" ? "Archivo listo para editar." : "Archivo listo para editar.";
+  readonlyHint.textContent =
+    source === "opfs"
+      ? "Archivo listo para editar."
+      : "Archivo listo para editar.";
   status.textContent = `Archivo de texto abierto: ${file.name}`;
 }
 
@@ -1443,10 +1722,12 @@ function decodeCreationOptions(options) {
       ...options.user,
       id: base64URLToBuffer(options.user.id),
     },
-    excludeCredentials: (options.excludeCredentials || []).map((credential) => ({
-      ...credential,
-      id: base64URLToBuffer(credential.id),
-    })),
+    excludeCredentials: (options.excludeCredentials || []).map(
+      (credential) => ({
+        ...credential,
+        id: base64URLToBuffer(credential.id),
+      }),
+    ),
   };
 }
 
@@ -1467,10 +1748,16 @@ function encodeRegistrationCredential(credential) {
     rawId: bufferToBase64URL(credential.rawId),
     type: credential.type,
     response: {
-      attestationObject: bufferToBase64URL(credential.response.attestationObject),
+      attestationObject: bufferToBase64URL(
+        credential.response.attestationObject,
+      ),
       clientDataJSON: bufferToBase64URL(credential.response.clientDataJSON),
-      transports: credential.response.getTransports ? credential.response.getTransports() : [],
-      publicKeyAlgorithm: credential.response.getPublicKeyAlgorithm ? credential.response.getPublicKeyAlgorithm() : undefined,
+      transports: credential.response.getTransports
+        ? credential.response.getTransports()
+        : [],
+      publicKeyAlgorithm: credential.response.getPublicKeyAlgorithm
+        ? credential.response.getPublicKeyAlgorithm()
+        : undefined,
     },
     clientExtensionResults: credential.getClientExtensionResults(),
   };
@@ -1482,10 +1769,14 @@ function encodeAuthenticationCredential(credential) {
     rawId: bufferToBase64URL(credential.rawId),
     type: credential.type,
     response: {
-      authenticatorData: bufferToBase64URL(credential.response.authenticatorData),
+      authenticatorData: bufferToBase64URL(
+        credential.response.authenticatorData,
+      ),
       clientDataJSON: bufferToBase64URL(credential.response.clientDataJSON),
       signature: bufferToBase64URL(credential.response.signature),
-      userHandle: credential.response.userHandle ? bufferToBase64URL(credential.response.userHandle) : null,
+      userHandle: credential.response.userHandle
+        ? bufferToBase64URL(credential.response.userHandle)
+        : null,
     },
     clientExtensionResults: credential.getClientExtensionResults(),
   };

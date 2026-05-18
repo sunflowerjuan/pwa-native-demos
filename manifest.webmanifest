@@ -2,20 +2,20 @@
   "name": "PWA Native Demos",
   "short_name": "Native Demos",
   "description": "PWA instalable con demos de capacidades nativas del navegador para movil.",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#f5f1ec",
   "theme_color": "#f4efe9",
   "lang": "es-CO",
   "icons": [
     {
-      "src": "/assets/icon-192.png",
+      "src": "public/assets/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/assets/icon-512.png",
+      "src": "public/assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
